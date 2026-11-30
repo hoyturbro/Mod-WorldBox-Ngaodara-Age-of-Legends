@@ -275,6 +275,7 @@ namespace NgaodaraPack
                 try { Legends.EnsureWindow(); } catch (Exception e) { NgdMod.LogOnce("prepare windows: " + e.Message); }
                 try { CityLook.Preload(); } catch (Exception e) { NgdMod.LogOnce("city look: " + e.Message); }
                 try { WorldGen.Ensure(); } catch (Exception e) { NgdMod.LogOnce("worldgen window: " + e.Message); }
+                try { JianghuUI.EnsureWindow(); } catch (Exception e) { NgdMod.LogOnce("jianghu window: " + e.Message); }
             }
             bool paused = false;
             try { paused = World.world.isPaused(); } catch { }

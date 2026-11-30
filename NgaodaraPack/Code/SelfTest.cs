@@ -447,6 +447,28 @@ namespace NgaodaraPack
                 W($"  err={err} hero={hero?.getName()} relic={item} unique={unique}");
                 return err == null && unique && Forge.Deposit(city, Forge.RelicCost, "gold") == 0;
             });
+            // ---------- ยุทธภพ ----------
+            {
+                var cl = World.world.cities.Where(c => c != null && c.isAlive()).ToList();
+                for (int k = 0; k < 6; k++) Jianghu.MonthlyTick(cl);
+                Check("jh.sect_hq", () => { int n = Jianghu.Sects.Count(x => Jianghu.HQ(x.Id) != null); W("  sects with HQ " + n); return n >= 3; });
+                int members = World.world.units.Count(u => u != null && u.isAlive() && Jianghu.GetSect(u) != "");
+                W("  sect members after 6 months: " + members);
+                var jsect = Jianghu.Sects[0];
+                Jianghu.Leave(A); Jianghu.Join(A, jsect);
+                Check("jh.join_learns_basic", () => Jianghu.GetSect(A) == jsect.Id && Jianghu.Knows(A, jsect.Manuals[0]));
+                A.setStatsDirty(); A.updateStats(); float d0 = A.stats["damage"];
+                Jianghu.SetQi(A, 500); A.setStatsDirty(); A.updateStats(); float d1 = A.stats["damage"];
+                Check("jh.qi_raises_damage", () => { W($"  damage qi0 {d0} -> qi500 {d1}"); return d1 > d0 * 1.5f; });
+                Jianghu.Learn(A, "void_sword");
+                Check("jh.manual_skill_available", () => SkillTree.Available(A).Any(x => x.Id == "man_void_sword") && SkillTree.Name(Jianghu.SkillOf(Jianghu.GetManual("void_sword"))).Length > 0);
+                Check("jh.legendary_unique", () => Jianghu.FreeLegendary() != "void_sword");
+                var champ = Jianghu.Tournament(true);
+                Check("jh.tournament", () => { W("  champion " + (champ != null ? champ.getName() + " " + Jianghu.JTitle(champ) : "-")); return champ != null && Jianghu.Champion() == champ && Jianghu.JTitle(champ).Length > 0; });
+                Check("jh.log", () => Jianghu.Log().Count > 0);
+                Jianghu.GiveTitle(A, true);
+                Check("jh.title", () => { W("  title " + Jianghu.JTitle(A)); return Jianghu.JTitle(A).Length > 0; });
+            }
             Check("forge.no_forge_blocks", () =>
             {
                 var c2 = World.world.cities.FirstOrDefault(x => x != null && x.isAlive() && !Forge.HasForge(x));
@@ -800,6 +822,22 @@ namespace NgaodaraPack
                 }
                 SkillTreeWindow.Close();
                 Check("st.window_closed", () => !SkillTreeWindow.IsOpen);
+            }
+            // แท็บยุทธภพ + หน้าต่างยุทธภพ
+            EditorTabs.ShowTab(JianghuUI.TabId);
+            yield return new WaitForSecondsRealtime(0.8f);
+            {
+                var jr = uw.transform.Find("Background/Scroll View/Viewport/Content/" + JianghuUI.TabId + "_content");
+                Check("jh.tab_built", () => jr != null && jr.GetComponentsInChildren<Button>(true).Count(b => b.name.StartsWith("btn_jh_man_")) == Jianghu.Manuals.Length);
+                yield return Shot("19_jianghu_tab");
+                var sc = jr != null ? jr.GetComponentInParent<ScrollRect>() : null;
+                if (sc != null) { sc.verticalNormalizedPosition = 0.3f; yield return new WaitForSecondsRealtime(0.3f); yield return Shot("19_jianghu_tab_b"); }
+                JianghuUI.OpenWindow();
+                yield return new WaitForSecondsRealtime(1.2f);
+                Check("jh.window", () => ScrollWindow.getCurrentWindow()?.name == "ngd_jianghu");
+                yield return Shot("20_jianghu_window");
+                ScrollWindow.hideAllEvent(false);
+                yield return new WaitForSecondsRealtime(0.5f);
             }
             // พลังเทพ
             EditorTabs.ShowTab(EditorTabs.TabDivine);

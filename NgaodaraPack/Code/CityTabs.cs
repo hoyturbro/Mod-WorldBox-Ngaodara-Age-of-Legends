@@ -178,7 +178,7 @@ namespace NgaodaraPack
         static void BuildGov(Transform p)
         {
             EditorTabs.Title(p, "ngd_city_gov_title");
-            _govHeader = EditorTabs.Txt(p, W, 36, 8, TextAnchor.UpperLeft);
+            _govHeader = EditorTabs.Txt(p, W, 58, 8, TextAnchor.UpperLeft);
             EditorTabs.Section(p, "ngd_city_sec_wealth");
             var r1 = EditorTabs.Row(p, 24);
             Big(r1, "ngd_city_gold100", () => AddSpread(_city, "gold", 100));
@@ -280,7 +280,8 @@ namespace NgaodaraPack
                     + LM.Get("ngd_city_gold") + " " + Economy.Gold(c) + "   " + LM.Get("ngd_row_debt") + " " + Economy.Get(c, "debt")
                     + (Economy.Get(c, "crisis") > 0 ? "   <color=#ff6060>" + LM.Get("ngd_row_crisis") + "</color>" : "") + "\n"
                     + (GuildSystem.HasGuild(c) ? LM.Get("ngd_guild_tier_" + GuildSystem.GuildTier(c)) + " (" + GuildSystem.Fame(c) + ")" : "-")
-                    + "   " + LM.Get("ngd_cultist") + " " + Cult.CountIn(c);
+                    + "   " + LM.Get("ngd_cultist") + " " + Cult.CountIn(c)
+                    + string.Concat(Jianghu.Sects.Where(s => Jianghu.HQ(s.Id) == c).Select(s => "\n<color=" + s.Color + ">◆ " + LM.Get("ngd_jh_hq") + ": " + Jianghu.SectName(s.Id) + "</color>"));
         }
     }
 

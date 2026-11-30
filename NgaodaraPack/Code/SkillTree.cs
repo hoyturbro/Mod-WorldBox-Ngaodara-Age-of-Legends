@@ -16,7 +16,7 @@ namespace NgaodaraPack
     /// </summary>
     public static class SkillTree
     {
-        public enum Source { Class, Set, Weapon, Tree, Ultimate }
+        public enum Source { Class, Set, Weapon, Tree, Ultimate, Manual }
 
         public class Branch
         {
@@ -373,6 +373,7 @@ namespace NgaodaraPack
             }
             catch { }
             foreach (var id in Learned(a)) if (Nodes.TryGetValue(id, out var n) && !n.Passive) r.Add(n);
+            r.AddRange(Jianghu.SkillsOf(a));   // วิชาจากคัมภีร์ยุทธ์
             return r;
         }
 

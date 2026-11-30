@@ -20,6 +20,7 @@ namespace NgaodaraPack
                 Arsenal.Register();
                 Gear.Register();
                 SkillTree.Build();
+                Jianghu.Build();
                 ModFolder = GetDeclaration().FolderPath;
                 NewBuildings.Register();
                 WorldSize.Register();
@@ -31,6 +32,7 @@ namespace NgaodaraPack
                 UnityEngine.Object.DontDestroyOnLoad(go);
                 go.AddComponent<NgdTicker>();
                 go.AddComponent<RankBadges>();
+                go.AddComponent<SectMarkers>();
                 go.AddComponent<FxPlayer>();
                 go.AddComponent<DamageNumbers>();
                 if (System.IO.File.Exists(SelfTest.FlagPath)) { go.AddComponent<SelfTest>(); LogInfo("SELFTEST enabled"); }
@@ -136,6 +138,7 @@ namespace NgaodaraPack
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_worldgen_btn", WorldGen.Open, Sprite("ngd/worldgen")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_skilltree_btn",
                 () => SkillTreeWindow.Open(SelectedUnit.isSet() ? SelectedUnit.unit : EditorTabs.Target), Sprite("ngd/skilltree")), tab);
+            PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_jianghu_btn", JianghuUI.OpenWindow, Sprite("ngd/jianghu")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_chronicle_btn", Legends.OpenChronicle, Sprite("ngd/chronicle")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_open_menu", GodMenu.OpenForSelected, Sprite("ngd/menu")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_toggle_auto",

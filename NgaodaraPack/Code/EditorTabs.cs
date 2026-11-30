@@ -112,11 +112,12 @@ namespace NgaodaraPack
                       ?? cont.GetComponentsInChildren<WindowMetaTab>(true).FirstOrDefault();
             var content = w.transform.Find("Background/Scroll View/Viewport/Content");
             if (tpl == null || content == null) { NgdMod.LogOnce("editor: template/content missing"); return; }
-            CityTabs.TwoColumns(cont, 3);   // แท็บเกินความสูงหน้าต่าง → แถวที่ 2 ด้านนอก
+            CityTabs.TwoColumns(cont, 4);   // แท็บเกินความสูงหน้าต่าง → แถวที่ 2 ด้านนอก
             MakeTab(cont, tpl, content, TabStats, "tab_stats", BuildStats);
             AttachToVanillaTab(cont, content, "Equipment", TabArmory, BuildArmory);
             MakeTab(cont, tpl, content, TabDivine, "tab_divine", BuildDivine);
             MakeTab(cont, tpl, content, TabSkills, "tab_skills", BuildSkills);
+            MakeTab(cont, tpl, content, JianghuUI.TabId, "jianghu", JianghuUI.BuildTab);
             content.gameObject.AddComponent<EditorUpdater>();
         }
 
@@ -175,9 +176,9 @@ namespace NgaodaraPack
         static void BuildStats(Transform p)
         {
             Title(p, "ngd_editor_title");
-            var head = Row(p, 24);
+            var head = Row(p, 34);
             _badge = Img(head, Icon("r_E"), 22);
-            _statsHeader = Txt(head, W - 28, 24, 9, TextAnchor.MiddleLeft);
+            _statsHeader = Txt(head, W - 28, 34, 9, TextAnchor.MiddleLeft);
             _statsInfo = Txt(p, W, 24, 8, TextAnchor.UpperLeft);
 
             Section(p, "ngd_sec_basic");
@@ -434,6 +435,16 @@ namespace NgaodaraPack
 
         public static string DescribeSkill(Actor a, Skills.Skill s) => Describe(a, s);
 
+        /// <summary>บรรทัดยุทธภพใต้ชื่อ: สำนัก · ตำแหน่ง · พลังภายใน</summary>
+        static string JianghuLine(Actor a)
+        {
+            var sd = Jianghu.GetSectDef(Jianghu.GetSect(a));
+            int qi = Jianghu.Qi(a);
+            if (sd == null && qi <= 0) return "";
+            return "\n" + (sd != null ? "<color=" + sd.Color + ">" + Jianghu.SectName(sd.Id) + "</color> " + Jianghu.PositionName(a) + "  " : "")
+                + "<color=#7affe0>" + LM.Get("ngd_jh_qi") + " " + qi + "</color>";
+        }
+
         /// <summary>รายละเอียดสกิลเรียงทีละบรรทัด</summary>
         static string Describe(Actor a, Skills.Skill s)
         {
@@ -612,7 +623,8 @@ namespace NgaodaraPack
             string col = r >= 0 ? NgdData.RankColors[r] : "#cccccc";
             _statsHeader.text = "<b>" + Legends.FullName(a) + "</b>\n"
                 + (r >= 0 ? "<color=" + col + ">" + NgdData.RankNames[r] + " " + _draft.Star + "★</color>" : "<color=#aaaaaa>" + LM.Get("ngd_no_rank") + "</color>")
-                + "  " + (c != null ? Classes.TierName(c, Math.Max(0, r)) : LM.Get("ngd_no_class"));
+                + "  " + (c != null ? Classes.TierName(c, Math.Max(0, r)) : LM.Get("ngd_no_class"))
+                + JianghuLine(a);
 
             long cpNow = NgdData.CombatPower(a), cpNew = PreviewCP(a, _draft);
             string cp = cpNew != cpNow ? cpNow + " → <color=#ffe070>" + cpNew + "</color>" : cpNow.ToString();
@@ -668,6 +680,7 @@ namespace NgaodaraPack
             }
 
             RefreshSkills(a);
+            try { JianghuUI.Refresh(a); } catch (Exception e) { NgdMod.LogOnce("jianghu tab: " + e.Message); }
             var (atk, def, pieces) = Gear.Info(a);
             string w = a.equipment?.weapon?.getItem()?.getAsset()?.id;
             if (_armoryHeader != null)

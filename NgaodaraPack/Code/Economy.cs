@@ -108,6 +108,7 @@ namespace NgaodaraPack
                 Safe("calamity", () => Calamity.MonthlyTick(cities));
                 Safe("buildings", () => CityBuildings.MonthlyTick(cities));
                 Safe("forge", () => Forge.MonthlyTick(cities));
+                Safe("jianghu", () => Jianghu.MonthlyTick(cities));
                 Safe("training", () =>
                 {
                     foreach (var c in cities)
