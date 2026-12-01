@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using NeoModLoader.General;
 using UnityEngine;
@@ -128,7 +128,7 @@ namespace NgaodaraPack
             _fame.gameObject.SetActive(false);
 
             // ---- ทำเนียบยอดฝีมือ: การ์ดพร้อมรูปตัวละครจริง ----
-            Header(LM.Get("ngd_hall_title"));
+            Header("ngd_hall_title");
             var top = new List<Actor>();
             foreach (var a in World.world.units)
                 if (a != null && a.isAlive() && NgdData.GetRank(a) >= 0 && !Rifts.IsBoss(a)) top.Add(a);
@@ -137,47 +137,27 @@ namespace NgaodaraPack
             for (int i = 0; i < top.Count && i < 10; i++) HeroCard(i + 1, top[i]);
 
             // ---- บันทึกเหตุการณ์ ----
-            Header(LM.Get("ngd_chron_events"));
+            Header("ngd_chron_events");
             var chron = LoadChronicle();
             if (chron.Count == 0) MakeText(_list, 8).text = "<color=#aaaaaa>" + LM.Get("ngd_chron_empty") + "</color>";
             foreach (var raw in chron) AddEntry(raw);
             ScrollWindow.showWindow(WindowId);
         }
 
-        static void Header(string text)
-        {
-            var t = MakeText(_list, 10);
-            t.alignment = TextAnchor.MiddleCenter;
-            t.text = "<b><color=#ffd76a>✦ " + text + " ✦</color></b>";
-        }
+        /// <summary>แถบหัวข้อ (ไอคอน + ตัวทอง) แบบเดียวกับแท็บอื่นของมอด</summary>
+        static void Header(string key) => NgdUi.ListHeader(_list, key);
 
-        /// <summary>แถว/การ์ด: พื้นหลังจาง กดได้ (ปุ่มอยู่บนพื้นหลัง ข้อความ/รูปเป็นลูก)</summary>
-        static Transform Card(float h, Color bg, Action onClick)
-        {
-            var go = new GameObject("card", typeof(RectTransform));
-            go.transform.SetParent(_list, false);
-            var img = go.AddComponent<Image>();
-            img.color = bg;
-            var le = go.AddComponent<LayoutElement>(); le.preferredWidth = 178; le.minHeight = h; le.preferredHeight = h;
-            var hl = go.AddComponent<HorizontalLayoutGroup>();
-            hl.padding = new RectOffset(3, 3, 2, 2); hl.spacing = 4; hl.childAlignment = TextAnchor.MiddleLeft;
-            hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
-            if (onClick != null)
-            {
-                var b = go.AddComponent<Button>();
-                b.targetGraphic = img;
-                var cb = b.colors; cb.normalColor = Color.white; cb.highlightedColor = new Color(1.6f, 1.4f, 0.8f); cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); b.colors = cb;
-                b.onClick.AddListener(() => onClick());
-            }
-            return go.transform;
-        }
+        /// <summary>แถว/การ์ด: พื้นแบบช่องฝังของเกม ชี้แล้วสว่าง กดได้ (ปุ่มอยู่บนพื้นหลัง ข้อความ/รูปเป็นลูก) — ชื่อ "card" ชุดทดสอบนับจากชื่อนี้</summary>
+        static Transform Card(float h, string frame, Color tint, Action onClick) => NgdUi.ListCard(_list, h, frame, tint, onClick);
 
         static Image Pic(Transform parent, Sprite s, float size, Color frame)
         {
             var f = new GameObject("frame", typeof(RectTransform));
             f.transform.SetParent(parent, false);
             ((RectTransform)f.transform).sizeDelta = new Vector2(size + 4, size + 4);
-            var fi = f.AddComponent<Image>(); fi.color = frame;
+            var fi = f.AddComponent<Image>(); fi.color = frame; fi.raycastTarget = false;
+            var fs = NgdUi.Sliced("ui_card", 4, 4, 4, 4);
+            if (fs != null && frame.a > 0) { fi.sprite = fs; fi.type = Image.Type.Sliced; fi.color = new Color(1, 1, 1, 1); }
             var go = new GameObject("pic", typeof(RectTransform));
             go.transform.SetParent(f.transform, false);
             var rt = (RectTransform)go.transform; rt.sizeDelta = new Vector2(size, size);
@@ -197,19 +177,20 @@ namespace NgaodaraPack
 
         static Text CardText(Transform parent, float w, int size)
         {
-            var t = MakeText(parent, size);
-            t.GetComponent<LayoutElement>().preferredWidth = w;
-            ((RectTransform)t.transform).sizeDelta = new Vector2(w, 26);
+            var t = NgdUi.ListText(parent, w, size);
             t.raycastTarget = false;
             return t;
         }
 
         static readonly Color[] Medal = { new Color(1f, 0.82f, 0.3f), new Color(0.82f, 0.86f, 0.95f), new Color(0.85f, 0.55f, 0.3f) };
 
+        /// <summary>การ์ดยอดฝีมือ: อันดับ · รูป · ป้ายแรงค์ · ชื่อ / แรงค์+ดาว / อาชีพ / CP / เมือง (บรรทัดละอย่าง)</summary>
         static void HeroCard(int place, Actor a)
         {
             long id = a.getID();
-            var card = Card(34, place <= 3 ? new Color(Medal[place - 1].r, Medal[place - 1].g, Medal[place - 1].b, 0.22f) : new Color(0, 0, 0, 0.22f), () => GoTo(true, id));
+            var card = place == 1 ? Card(52, "ui_card_gold", Color.white, () => GoTo(true, id))
+                     : place <= 3 ? Card(52, "ui_card_light", new Color(Medal[place - 1].r, Medal[place - 1].g, Medal[place - 1].b, 0.7f), () => GoTo(true, id))
+                     : Card(52, "ui_card", Color.white, () => GoTo(true, id));
             var num = CardText(card, 14, 10);
             num.alignment = TextAnchor.MiddleCenter;
             num.text = "<b>" + place + "</b>";
@@ -222,11 +203,13 @@ namespace NgaodaraPack
             var bi = badge.AddComponent<Image>(); bi.sprite = EditorTabs.Icon("r_" + NgdData.RankNames[r]); bi.preserveAspect = true; bi.raycastTarget = false;
             var c = Classes.Get(NgdData.GetClass(a));
             var city = a.getCity();
-            var t = CardText(card, 108, 8);
+            var t = CardText(card, 98, 8);
             t.text = "<b>" + Legends.FullName(a) + "</b>\n"
-                + "<color=" + NgdData.RankColors[r] + ">" + NgdData.RankNames[r] + " " + NgdData.GetStar(a) + "★</color> "
-                + (c != null ? Classes.TierName(c, r) : "") + "\n"
-                + "<color=#ffd76a>CP " + NgdData.CombatPower(a) + "</color>" + (city != null ? "  <color=#aaaaaa>" + city.name + "</color>" : "");
+                + "<color=" + NgdData.RankColors[r] + "><b>" + NgdData.RankNames[r] + " " + NgdData.GetStar(a) + "★</b></color>\n"
+                + (c != null ? Classes.TierName(c, r) + "\n" : "")
+                + "<color=#ffd76a>CP " + Num.Short(NgdData.CombatPower(a)) + "</color>"
+                + (city != null ? "\n<color=#aaaaaa>" + city.name + "</color>" : "");
+            NgdUi.FitCard(card, t, 52);
         }
 
         static void AddEntry(string raw)
@@ -250,12 +233,13 @@ namespace NgaodaraPack
             bool linked = id >= 0;
             bool alive = isActor ? who != null && who.isAlive() : city != null && city.isAlive();
             long cid = id; bool ia = isActor;
-            var row = Card(28, new Color(0, 0, 0, linked ? 0.18f : 0.08f), linked ? (Action)(() => GoTo(ia, cid)) : null);
+            var row = Card(30, "ui_card", linked ? Color.white : new Color(1, 1, 1, 0.55f), linked ? (Action)(() => GoTo(ia, cid)) : null);
             Sprite pic = isActor && alive ? Portrait(who) : EditorTabs.Icon(linked && !isActor ? "tab_city_gov" : "chronicle");
             Pic(row, pic, 20, linked && alive ? new Color(0.08f, 0.08f, 0.1f, 0.85f) : new Color(0, 0, 0, 0));
-            var t = CardText(row, 146, 8);
-            t.text = text + (linked ? (alive ? "  <color=#7fd0ff>[" + LM.Get(isActor ? "ngd_chron_goto" : "ngd_chron_goto_city") + "]</color>"
-                                             : "  <color=#888888>[" + LM.Get("ngd_chron_gone_short") + "]</color>") : "");
+            var t = CardText(row, 142, 8);
+            t.text = text + (linked ? (alive ? "\n<color=#7fd0ff>→ " + LM.Get(isActor ? "ngd_chron_goto" : "ngd_chron_goto_city") + "</color>"
+                                             : "\n<color=#888888>" + LM.Get("ngd_chron_gone_short") + "</color>") : "");
+            NgdUi.FitCard(row, t, 30);
         }
 
         /// <summary>ไปหาตัวละคร (กล้องตาม + เปิดหน้าต่าง Info) หรือเมือง (เปิดหน้าต่างเมือง)</summary>

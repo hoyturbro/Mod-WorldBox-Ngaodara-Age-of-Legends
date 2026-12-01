@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -103,61 +103,89 @@ namespace NgaodaraPack
             Build(_root);
         }
 
+        static readonly Dictionary<string, string> RaceIcon = new Dictionary<string, string> { { "human", "c_knight" }, { "elf", "c_ranger" }, { "orc", "c_berserker" }, { "dwarf", "c_engineer" }, { "other", "dice" } };
+
         static void Build(Transform p)
         {
             EditorTabs.Title(p, "ngd_wg_title");
-            var intro = EditorTabs.Txt(p, W, 24, 8, TextAnchor.UpperLeft);
-            intro.text = LM.Get("ngd_wg_intro");
+            var ig = NgdUi.Group(p);
+            var ir = EditorTabs.Row(ig, 26);
+            EditorTabs.Img(ir, EditorTabs.Icon("worldgen"), 22);
+            var intro = EditorTabs.Txt(ir, NgdUi.Inner(ig) - 26, 26, 8, TextAnchor.MiddleLeft);
+            intro.text = "<color=#dcdcc8>" + LM.Get("ngd_wg_intro") + "</color>";
+            NgdUi.FitRow(intro, 26);
 
+            // ---- รูปแบบโลก: ปุ่มเต็มแถว ไอคอนลูกโลก (ทอง = ที่เลือก)
             EditorTabs.Section(p, "ngd_wg_sec_shape");
+            var gs = NgdUi.Group(p);
             foreach (var (id, _, _) in Templates)
             {
-                var r = EditorTabs.Row(p, 22);
+                var r = EditorTabs.Row(gs, 22);
                 string tid = id;
-                _pick["tpl_" + id] = Btn(r, LM.Get("template_" + id), 200, () => Template = tid, "template_" + id + "_info");
+                var b = Btn(r, LM.Get("template_" + id), NgdUi.Inner(gs), () => Template = tid, "template_" + id + "_info");
+                NgdUi.ButtonIcon(b, "ui_i_globe");
+                _pick["tpl_" + id] = b;
             }
 
             EditorTabs.Section(p, "ngd_wg_sec_size");
-            var rs = EditorTabs.Row(p, 22);
+            var gz = NgdUi.Group(p);
+            var rs = EditorTabs.Row(gz, 22);
             foreach (var s in Sizes)
             {
                 string sid = s;
                 _pick["size_" + s] = Btn(rs, LM.Get("ngd_wg_size_" + s), 38, () => Size = sid, null);
             }
 
+            // ---- อาณาจักร: ไอคอนเผ่า · ชื่อ · [-] จำนวน [+]
             EditorTabs.Section(p, "ngd_wg_sec_civ");
+            var gc = NgdUi.Group(p);
             foreach (var race in MainRaces.Concat(new[] { "other" }))
             {
                 if (race == "other" && OtherRaces().Count == 0) continue;
-                var r = EditorTabs.Row(p, 22);
+                var r = EditorTabs.Row(gc, 22);
                 string rid = race;
-                var lbl = EditorTabs.Txt(r, 96, 20, 9, TextAnchor.MiddleLeft);
+                EditorTabs.Img(r, EditorTabs.Icon(RaceIcon.TryGetValue(race, out var ri) ? ri : "ui_i_flag"), 16);
+                var lbl = EditorTabs.Txt(r, 84, 20, 9, TextAnchor.MiddleLeft);
                 lbl.text = LM.Get("ngd_wg_race_" + race);
-                Btn(r, "-", 26, () => Kingdoms[rid] = Math.Max(0, Kingdoms[rid] - 1), null);
+                NgdUi.Fit1(lbl, 9);
+                NgdUi.Paint(Btn(r, "-", 26, () => Kingdoms[rid] = Math.Max(0, Kingdoms[rid] - 1), null), Tone.Dark);
                 _counts[race] = EditorTabs.Txt(r, 30, 20, 10, TextAnchor.MiddleCenter);
-                Btn(r, "+", 26, () => Kingdoms[rid] = Math.Min(6, Kingdoms[rid] + 1), null);
+                NgdUi.Paint(Btn(r, "+", 26, () => Kingdoms[rid] = Math.Min(6, Kingdoms[rid] + 1), null), Tone.Dark);
             }
-            var rp = EditorTabs.Row(p, 22);
-            var pl = EditorTabs.Txt(rp, 80, 20, 9, TextAnchor.MiddleLeft);
+            var rp = EditorTabs.Row(gc, 22);
+            EditorTabs.Img(rp, EditorTabs.Icon("ui_i_people"), 16);
+            var pl = EditorTabs.Txt(rp, 64, 20, 9, TextAnchor.MiddleLeft);
             pl.text = LM.Get("ngd_wg_pop");
-            foreach (var n in PopOptions) { int nn = n; _pick["pop_" + n] = Btn(rp, n.ToString(), 38, () => Pop = nn, null); }
+            NgdUi.Fit1(pl, 9);
+            foreach (var n in PopOptions) { int nn = n; _pick["pop_" + n] = Btn(rp, n.ToString(), 36, () => Pop = nn, null); }
 
             EditorTabs.Section(p, "ngd_wg_sec_era");
-            var re1 = EditorTabs.Row(p, 22); var re2 = EditorTabs.Row(p, 22);
-            for (int e = 0; e < 4; e++) { int ee = e; _pick["era_" + e] = Btn(e < 2 ? re1 : re2, Eras.Name(e), 99, () => StartEra = ee, null); }
+            var ge = NgdUi.Group(p);
+            var re1 = EditorTabs.Row(ge, 22); var re2 = EditorTabs.Row(ge, 22);
+            for (int e = 0; e < 4; e++)
+            {
+                int ee = e;
+                var b = Btn(e < 2 ? re1 : re2, Eras.Name(e), 99, () => StartEra = ee, null);
+                NgdUi.ButtonIcon(b, "era_" + Eras.Ids[e]);
+                _pick["era_" + e] = b;
+            }
 
             EditorTabs.Section(p, "ngd_wg_sec_heroes");
-            var rh = EditorTabs.Row(p, 22);
+            var gh = NgdUi.Group(p);
+            var rh = EditorTabs.Row(gh, 22);
             _pick["heroes_on"] = Btn(rh, LM.Get("ngd_wg_heroes_on"), 99, () => Heroes = true, "ngd_wg_heroes_on_desc");
             _pick["heroes_off"] = Btn(rh, LM.Get("ngd_wg_heroes_off"), 99, () => Heroes = false, null);
 
-            EditorTabs.Spacer(p, 4);
-            _summary = EditorTabs.Txt(p, W, 40, 8, TextAnchor.UpperLeft);
-            var rg = EditorTabs.Row(p, 30);
-            var go = Btn(rg, LM.Get("ngd_wg_generate"), 200, Generate, "ngd_wg_generate_desc");
-            go.Background.color = new Color(1f, 0.8f, 0.35f);
-            go.Text.fontSize = 11;
-            ((RectTransform)go.transform).sizeDelta = new Vector2(200, 28);
+            // ---- สรุป + ปุ่มสร้างโลก
+            EditorTabs.Spacer(p, 2);
+            var gg = NgdUi.Group(p, "ui_card_gold");
+            _summary = EditorTabs.Txt(gg, W, 40, 8, TextAnchor.UpperLeft);
+            var rg = EditorTabs.Row(gg, 30);
+            var go = Btn(rg, LM.Get("ngd_wg_generate"), NgdUi.Inner(gg), Generate, "ngd_wg_generate_desc");
+            NgdUi.Paint(go, Tone.Gold);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(NgdUi.Inner(gg), 28);
+            NgdUi.StyleLabel(go.Text, 11);
+            NgdUi.ButtonIcon(go, "worldgen");
         }
 
         static SimpleButton Btn(Transform parent, string label, float w, Action act, string tipKey)
@@ -165,30 +193,26 @@ namespace NgaodaraPack
             var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, parent);
             b.Setup(() => { try { act(); } catch (Exception e) { NgdMod.LogOnce("worldgen ui: " + e.Message); } Refresh(); }, null, label, new Vector2(w, 20));
             b.name = "btn_wg_" + label;
-            b.Text.font = LocalizedTextManager.current_font;
-            b.Text.resizeTextForBestFit = false;
-            b.Text.fontSize = 8;
-            b.Text.alignment = TextAnchor.MiddleCenter;
-            b.Text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            NgdUi.StyleLabel(b.Text, 8);
             if (tipKey != null) b.TipButton.SetTextTooltip(() => label, () => LocalizedTextManager.stringExists(tipKey) ? LM.Get(tipKey) : "", true);
             return b;
         }
 
         static void Refresh()
         {
-            var on = new Color(1f, 0.85f, 0.4f);
             foreach (var kv in _pick)
             {
                 if (kv.Value == null) continue;
                 bool sel = kv.Key == "tpl_" + Template || kv.Key == "size_" + Size || kv.Key == "pop_" + Pop || kv.Key == "era_" + StartEra
                            || (kv.Key == "heroes_on" && Heroes) || (kv.Key == "heroes_off" && !Heroes);
-                kv.Value.Background.color = sel ? on : Color.white;
+                NgdUi.Paint(kv.Value, sel ? Tone.Gold : Tone.Dark);
             }
-            foreach (var kv in _counts) if (kv.Value != null) kv.Value.text = "<b>" + Kingdoms[kv.Key] + "</b>";
+            foreach (var kv in _counts) if (kv.Value != null) kv.Value.text = "<b>" + (Kingdoms[kv.Key] > 0 ? "<color=#ffd76a>" + Kingdoms[kv.Key] + "</color>" : "<color=#888888>0</color>") + "</b>";
             if (_summary != null)
             {
                 int total = Kingdoms.Values.Sum();
                 _summary.text = string.Format(LM.Get("ngd_wg_summary"), total, total * Pop) + "\n<color=#ff9a6a>" + LM.Get("ngd_wg_warning") + "</color>";
+                NgdUi.FitText(_summary, 20);
             }
         }
 

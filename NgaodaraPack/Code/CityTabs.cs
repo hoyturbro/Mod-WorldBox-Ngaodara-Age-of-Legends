@@ -13,6 +13,8 @@ namespace NgaodaraPack
     /// แท็บข้างของหน้าต่างเมือง (โคลนแท็บของเกม)
     ///   1) คลังเมือง: ทรัพยากรทุกชนิดของเกม แยกหมวด อาหาร/วัตถุดิบ/ของมีค่า เลือกจำนวน +10/+100/+1000/ลบ แล้วกดไอคอน
     ///   2) การปกครอง: ทอง เร่งวิจัย/ยุค ชื่อเสียงกิลด์ ล้างวิกฤต/หนี้ กวาดล้างลัทธิ รอยแยก มหันตภัย
+    ///   3) โรงตีเหล็กเทพ: หลอมชิ้นเซ็ต/อาวุธเทพให้ฮีโร่ของเมือง
+    /// หน้าตาใช้ชุด UI กลาง NgdUi (EditorTabs.cs)
     /// </summary>
     public static class CityTabs
     {
@@ -26,6 +28,9 @@ namespace NgaodaraPack
         static readonly Dictionary<int, SimpleButton> _stepBtns = new Dictionary<int, SimpleButton>();
         static readonly Dictionary<string, Text> _amounts = new Dictionary<string, Text>();
         static Text _stockHeader, _govHeader, _forgeHeader, _forgeSet, _forgeRelic;
+        static Text _lnPop, _lnGold, _lnFood;
+        static Text _lnEra, _lnResearch, _lnGovGold, _lnDebt, _lnCrisis, _lnGuild, _lnCult, _govHq;
+        static Text _lnForgeEra, _lnForge, _lnHero, _lnNext, _lnWielder;
 
         public static void Inject(CityWindow w, City c)
         {
@@ -84,18 +89,22 @@ namespace NgaodaraPack
             tab._worldtip_text = LM.Get(id);
             tab.tab_action = new WindowMetaTabEvent();
             tab.tab_action.AddListener(t => cont.showTab(t));
-            var root = new GameObject(id + "_content", typeof(RectTransform));
-            root.transform.SetParent(content, false);
-            var vlg = root.AddComponent<VerticalLayoutGroup>();
-            vlg.childAlignment = TextAnchor.UpperCenter; vlg.spacing = 3; vlg.padding = new RectOffset(4, 4, 4, 8);
-            vlg.childControlHeight = false; vlg.childControlWidth = false; vlg.childForceExpandHeight = false; vlg.childForceExpandWidth = false;
-            root.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var le = root.AddComponent<LayoutElement>(); le.preferredWidth = W + 8; le.minWidth = W + 8;
-            build(root.transform);
-            root.SetActive(false);
-            tab.tab_elements = new List<Transform> { root.transform };
+            var root = NgdUi.TabRoot(content, id + "_content");
+            build(root);
+            root.gameObject.SetActive(false);
+            tab.tab_elements = new List<Transform> { root };
             if (!cont._tabs.Contains(tab)) cont._tabs.Add(tab);
             _tabs[id] = tab;
+        }
+
+        /// <summary>หัวการ์ดเมือง: ไอคอนแท็บ + ชื่อเมือง (ตัวหนา)</summary>
+        static Text CityHead(Transform g, string icon)
+        {
+            var r = EditorTabs.Row(g, 18);
+            EditorTabs.Img(r, EditorTabs.Icon(icon), 16);
+            var t = EditorTabs.Txt(r, NgdUi.Inner(g) - 20, 18, 9, TextAnchor.MiddleLeft);
+            NgdUi.Fit1(t, 9);
+            return t;
         }
 
         // ------------------------------------------------ คลังเมือง
@@ -105,9 +114,17 @@ namespace NgaodaraPack
         static void BuildStock(Transform p)
         {
             EditorTabs.Title(p, "ngd_city_stock_title");
-            _stockHeader = EditorTabs.Txt(p, W, 24, 8, TextAnchor.UpperLeft);
-            var sr = EditorTabs.Row(p, 22);
-            EditorTabs.Txt(sr, 40, 20, 8, TextAnchor.MiddleLeft).text = LM.Get("ngd_city_amount");
+            var hg = NgdUi.Group(p, "ui_card_gold");
+            _stockHeader = CityHead(hg, "tab_city_stock");
+            _lnPop = NgdUi.StatLine(hg, "ui_i_people", LM.Get("ngd_city_pop"));
+            _lnGold = NgdUi.StatLine(hg, "ui_i_coin", LM.Get("ngd_city_gold"));
+            _lnFood = NgdUi.StatLine(hg, "ui_i_food", LM.Get("ngd_city_food_total"));
+
+            // ---- เลือกจำนวน (ทอง = ที่เลือกอยู่)
+            EditorTabs.Section(p, "ngd_city_sec_amount");
+            var ga = NgdUi.Group(p);
+            var sr = EditorTabs.Row(ga, 22);
+            NgdUi.Label(EditorTabs.Txt(sr, 40, 20, 8, TextAnchor.MiddleLeft), LM.Get("ngd_city_amount"));
             foreach (var n in new[] { 10, 100, 1000, -1 })
             {
                 int nn = n;
@@ -117,9 +134,11 @@ namespace NgaodaraPack
             Group(p, "ngd_city_food", all.Where(IsFood).ToList());
             Group(p, "ngd_city_materials", all.Where(IsMaterial).ToList());
             Group(p, "ngd_city_valuables", all.Where(r => !IsFood(r) && !IsMaterial(r)).ToList());
-            var fr = EditorTabs.Row(p, 24);
-            Big(fr, "ngd_city_fill_all", () => { foreach (var r in all) Give(r.id, Math.Abs(_step)); });
-            Big(fr, "ngd_city_food_all", () => { foreach (var r in all.Where(IsFood)) Give(r.id, Math.Abs(_step)); });
+            EditorTabs.Spacer(p, 2);
+            var fg = NgdUi.Group(p, "ui_card_gold");
+            var fr = EditorTabs.Row(fg, 24);
+            NgdUi.Paint(Big(fr, "ngd_city_fill_all", () => { foreach (var r in all) Give(r.id, Math.Abs(_step)); }), Tone.Green);
+            NgdUi.Paint(Big(fr, "ngd_city_food_all", () => { foreach (var r in all.Where(IsFood)) Give(r.id, Math.Abs(_step)); }), Tone.Green);
         }
 
         static Sprite Sprite(ResourceAsset r) => SpriteTextureLoader.getSprite("ui/Icons/" + r.path_icon);
@@ -128,17 +147,21 @@ namespace NgaodaraPack
         {
             if (list.Count == 0) return;
             EditorTabs.Section(p, key);
+            var g = NgdUi.Group(p);
             Transform row = null;
             for (int i = 0; i < list.Count; i++)
             {
-                if (i % 7 == 0) row = EditorTabs.Row(p, 30);
+                if (i % 7 == 0) row = EditorTabs.Row(g, 28);
                 var r = list[i]; var id = r.id;
                 var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, row);
                 b.Setup(() => Give(id, _step), Sprite(r), null, new Vector2(26, 26));
                 b.name = "res_" + id;
+                NgdUi.Paint(b, Tone.Dark);
                 b.TipButton.SetTextTooltip(() => LocalizedTextManager.stringExists(id) ? LM.Get(id) : id, () => LM.Get("ngd_city_res_tip"), true);
                 var t = EditorTabs.Txt(b.transform, 26, 26, 7, TextAnchor.LowerRight);
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.fontStyle = FontStyle.Bold;
+                var ol = t.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.8f); ol.effectDistance = new Vector2(1, -1);
                 var rt = t.rectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = new Vector2(1, 0); rt.offsetMax = new Vector2(-1, 0);
                 _amounts[id] = t;
             }
@@ -178,24 +201,36 @@ namespace NgaodaraPack
         static void BuildGov(Transform p)
         {
             EditorTabs.Title(p, "ngd_city_gov_title");
-            _govHeader = EditorTabs.Txt(p, W, 58, 8, TextAnchor.UpperLeft);
+            var hg = NgdUi.Group(p, "ui_card_gold");
+            _govHeader = CityHead(hg, "tab_city_gov");
+            _lnEra = NgdUi.StatLine(hg, "era_forward", LM.Get("ngd_ln_era"));
+            _lnResearch = NgdUi.StatLine(hg, "ui_i_book", LM.Get("ngd_ln_research"));
+            _lnGovGold = NgdUi.StatLine(hg, "ui_i_coin", LM.Get("ngd_city_gold"));
+            _lnDebt = NgdUi.StatLine(hg, "ui_i_scroll", LM.Get("ngd_row_debt"));
+            _lnCrisis = NgdUi.StatLine(hg, "ui_i_warn", LM.Get("ngd_row_crisis"));
+            _lnGuild = NgdUi.StatLine(hg, "ui_i_flag", LM.Get("ngd_ln_guild"));
+            _lnCult = NgdUi.StatLine(hg, "eye", LM.Get("ngd_cultist"));
+            _govHq = EditorTabs.Txt(hg, W, 12, 8, TextAnchor.UpperLeft);
+
             EditorTabs.Section(p, "ngd_city_sec_wealth");
-            var r1 = EditorTabs.Row(p, 24);
-            Big(r1, "ngd_city_gold100", () => AddSpread(_city, "gold", 100));
-            Big(r1, "ngd_city_gold1000", () => AddSpread(_city, "gold", 1000));
-            var r2 = EditorTabs.Row(p, 24);
+            var g1 = NgdUi.Group(p);
+            var r1 = EditorTabs.Row(g1, 24);
+            NgdUi.Paint(Big(r1, "ngd_city_gold100", () => AddSpread(_city, "gold", 100)), Tone.Gold);
+            NgdUi.Paint(Big(r1, "ngd_city_gold1000", () => AddSpread(_city, "gold", 1000)), Tone.Gold);
+            var r2 = EditorTabs.Row(g1, 24);
             Big(r2, "ngd_city_clear_crisis", () => Economy.Set(_city, "crisis", 0));
             Big(r2, "ngd_city_clear_debt", () => { Economy.Set(_city, "debt", 0); Economy.Set(_city, "debt_late", 0); });
 
             EditorTabs.Section(p, "ngd_city_sec_progress");
-            var r3 = EditorTabs.Row(p, 24);
-            Big(r3, "ngd_city_era_up", () =>
+            var g2 = NgdUi.Group(p);
+            var r3 = EditorTabs.Row(g2, 24);
+            NgdUi.Paint(Big(r3, "ngd_city_era_up", () =>
             {
                 int e = Mathf.Min(Eras.CityEra(_city) + 1, Eras.Ids.Length - 1);
                 Economy.Set(_city, "research", Math.Max(Eras.Research(_city), Eras.ResearchNeeded[e]));
-            });
+            }), Tone.Blue);
             Big(r3, "ngd_city_research", () => Economy.Set(_city, "research", Eras.Research(_city) + 500));
-            var r4 = EditorTabs.Row(p, 24);
+            var r4 = EditorTabs.Row(g2, 24);
             Big(r4, "ngd_city_fame", () => _city.data.set("ngd_guild_fame", GuildSystem.Fame(_city) + 50));
             Big(r4, "ngd_city_purge_cult", () =>
             {
@@ -204,25 +239,36 @@ namespace NgaodaraPack
             });
 
             EditorTabs.Section(p, "ngd_sec_danger");
-            var r5 = EditorTabs.Row(p, 24);
-            Big(r5, "ngd_city_rift", () => Rifts.OpenNear(_city, -1)).Background.color = new Color(1f, 0.7f, 0.5f);
-            Big(r5, "ngd_city_calamity", () => Calamity.Spawn(_city)).Background.color = new Color(1f, 0.55f, 0.55f);
+            var g3 = NgdUi.Group(p);
+            var r5 = EditorTabs.Row(g3, 24);
+            NgdUi.Paint(Big(r5, "ngd_city_rift", () => Rifts.OpenNear(_city, -1)), Tone.Purple);
+            NgdUi.Paint(Big(r5, "ngd_city_calamity", () => Calamity.Spawn(_city)), Tone.Red);
         }
 
         // ------------------------------------------------ โรงตีเหล็กเทพ
         static void BuildForge(Transform p)
         {
             EditorTabs.Title(p, "ngd_city_forge_title");
-            _forgeHeader = EditorTabs.Txt(p, W, 46, 8, TextAnchor.UpperLeft);
+            var hg = NgdUi.Group(p, "ui_card_gold");
+            _forgeHeader = CityHead(hg, "tab_city_forge");
+            _lnForgeEra = NgdUi.StatLine(hg, "era_forward", LM.Get("ngd_ln_era"));
+            _lnForge = NgdUi.StatLine(hg, "ui_i_anvil", LM.Get("ngd_ln_forge"));
+            _lnHero = NgdUi.StatLine(hg, "champion", LM.Get("ngd_forge_hero").TrimEnd(':', ' '));
+
             EditorTabs.Section(p, "ngd_forge_sec_set");
-            _forgeSet = EditorTabs.Txt(p, W, 82, 8, TextAnchor.UpperLeft);
-            var r1 = EditorTabs.Row(p, 24);
-            Big(r1, "ngd_forge_craft_set", () => Report(Forge.CraftSet(_city, out var h, out var it), h, it), false);
+            var g1 = NgdUi.Group(p);
+            _lnNext = NgdUi.StatLine(g1, "tab_armory", LM.Get("ngd_forge_next").TrimEnd(':', ' '));
+            _forgeSet = EditorTabs.Txt(g1, W, 12, 8, TextAnchor.UpperLeft);
+            var r1 = EditorTabs.Row(g1, 24);
+            NgdUi.Paint(Big(r1, "ngd_forge_craft_set", () => Report(Forge.CraftSet(_city, out var h, out var it), h, it), false), Tone.Gold);
             Big(r1, "ngd_forge_fill_set", () => Fill(Forge.SetCost));
+
             EditorTabs.Section(p, "ngd_forge_sec_relic");
-            _forgeRelic = EditorTabs.Txt(p, W, 82, 8, TextAnchor.UpperLeft);
-            var r2 = EditorTabs.Row(p, 24);
-            Big(r2, "ngd_forge_craft_relic", () => Report(Forge.CraftRelic(_city, out var h, out var it), h, it), false).Background.color = new Color(1f, 0.85f, 0.4f);
+            var g2 = NgdUi.Group(p);
+            _lnWielder = NgdUi.StatLine(g2, "p_relic", LM.Get("ngd_forge_for").TrimEnd(':', ' '));
+            _forgeRelic = EditorTabs.Txt(g2, W, 12, 8, TextAnchor.UpperLeft);
+            var r2 = EditorTabs.Row(g2, 24);
+            NgdUi.Paint(Big(r2, "ngd_forge_craft_relic", () => Report(Forge.CraftRelic(_city, out var h, out var it), h, it), false), Tone.Gold);
             Big(r2, "ngd_forge_fill_relic", () => Fill(Forge.RelicCost));
         }
 
@@ -245,43 +291,63 @@ namespace NgaodaraPack
                 if (_city == null || !_city.isAlive()) return;
                 try { act(); if (toast) EditorTabs.Toast("✔ " + LM.Get(key)); } catch (Exception e) { NgdMod.LogOnce("city act: " + e); }
                 Refresh();
-            }, null, LM.Get(key), new Vector2(100, 22));
+            }, null, LM.Get(key), new Vector2(99, 22));
             b.name = "btn_" + key;
-            b.Text.font = LocalizedTextManager.current_font;
-            b.Text.resizeTextForBestFit = false;
-            b.Text.fontSize = 8;
-            b.Text.alignment = TextAnchor.MiddleCenter;
-            b.Text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            NgdUi.StyleLabel(b.Text, 8);
             b.TipButton.SetTextTooltip(() => LM.Get(key), () => EditorTabs.Desc(key), true);
             return b;
+        }
+
+        static void SetIfChanged(Text t, string s) { if (t != null && t.text != s) t.text = s; }
+
+        /// <summary>ข้อความหลายบรรทัด: เปลี่ยนแล้วปรับความสูงให้พอดี (ซ่อนถ้าว่าง)</summary>
+        static void SetBlock(Text t, string s)
+        {
+            if (t == null) return;
+            if (t.text != s) { t.text = s; NgdUi.FitText(t, 0); }
+            bool on = !string.IsNullOrEmpty(s);
+            if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
         }
 
         public static void Refresh()
         {
             var c = _city;
             if (c == null || !c.isAlive() || _stockHeader == null) return;
-            foreach (var kv in _amounts) if (kv.Value != null) { int n = c.getResourcesAmount(kv.Key); kv.Value.text = n <= 0 ? "" : n >= 1000 ? (n / 1000f).ToString("0.#") + "k" : n.ToString(); }
-            foreach (var kv in _stepBtns) if (kv.Value != null) kv.Value.Background.color = kv.Key == _step ? new Color(1f, 0.85f, 0.4f) : Color.white;
-            _stockHeader.text = "<b>" + c.name + "</b>  " + LM.Get("ngd_city_pop") + " " + c.getPopulationPeople() + "\n"
-                + LM.Get("ngd_city_gold") + " " + Economy.Gold(c) + "   " + LM.Get("ngd_city_food_total") + " " + Economy.FoodOf(c);
+            foreach (var kv in _amounts) if (kv.Value != null) { int n = c.getResourcesAmount(kv.Key); SetIfChanged(kv.Value, n <= 0 ? "" : n >= 1000 ? (n / 1000f).ToString("0.#") + "k" : n.ToString()); }
+            foreach (var kv in _stepBtns) if (kv.Value != null) NgdUi.Paint(kv.Value, kv.Key == _step ? (kv.Key < 0 ? Tone.Red : Tone.Gold) : Tone.Dark);
+            string name = "<b>" + c.name + "</b>";
+            SetIfChanged(_stockHeader, name);
+            SetIfChanged(_lnPop, Num.Short(c.getPopulationPeople()));
+            SetIfChanged(_lnGold, "<color=#ffd76a>" + Num.Short(Economy.Gold(c)) + "</color>");
+            SetIfChanged(_lnFood, Num.Short(Economy.FoodOf(c)));
             if (_forgeHeader != null)
             {
                 var hs = Forge.BestHero(c, Forge.SetRank);
                 var hr = Forge.BestHero(c, Forge.RelicRank);
-                _forgeHeader.text = "<b>" + c.name + "</b>  " + Eras.Name(Eras.CityEra(c)) + "\n"
-                    + (Forge.HasForge(c) ? "<color=#8aff8a>" + LM.Get("ngd_forge_has_forge") + "</color>" : "<color=#ff8a8a>" + LM.Get("ngd_forge_no_forge") + "</color>") + "\n"
-                    + LM.Get("ngd_forge_hero") + " " + (hs != null ? hs.getName() + " (" + NgdData.RankNames[NgdData.GetRank(hs)] + ")" : "-");
+                SetIfChanged(_forgeHeader, name);
+                SetIfChanged(_lnForgeEra, Eras.Name(Eras.CityEra(c)));
+                SetIfChanged(_lnForge, Forge.HasForge(c) ? "<color=#8aff8a>" + LM.Get("ngd_forge_has_forge") + "</color>" : "<color=#ff8a8a>" + LM.Get("ngd_ln_no") + "</color>");
+                SetIfChanged(_lnHero, hs != null ? hs.getName() + " <color=" + NgdData.RankColors[NgdData.GetRank(hs)] + ">" + NgdData.RankNames[NgdData.GetRank(hs)] + "</color>" : "<color=#888888>-</color>");
                 string next = hs != null ? Forge.NextSetPiece(hs) : null;
-                _forgeSet.text = LM.Get("ngd_forge_next") + " " + (next != null ? LM.Get("item_" + next) : hs != null ? LM.Get("ngd_forge_set_full") : "-") + "\n" + Forge.CostText(c, Forge.SetCost);
-                _forgeRelic.text = LM.Get("ngd_forge_for") + " " + (hr != null ? hr.getName() : "-") + "\n" + Forge.CostText(c, Forge.RelicCost);
+                SetIfChanged(_lnNext, next != null ? LM.Get("item_" + next) : hs != null ? "<color=#8aff8a>" + LM.Get("ngd_forge_set_full") + "</color>" : "<color=#888888>-</color>");
+                SetBlock(_forgeSet, (Forge.HasForge(c) ? "" : "<color=#ff8a8a>" + LM.Get("ngd_forge_no_forge") + "</color>\n") + Forge.CostText(c, Forge.SetCost));
+                SetIfChanged(_lnWielder, hr != null ? hr.getName() : "<color=#888888>-</color>");
+                SetBlock(_forgeRelic, Forge.CostText(c, Forge.RelicCost));
             }
             if (_govHeader != null)
-                _govHeader.text = "<b>" + c.name + "</b>  " + Eras.Name(Eras.CityEra(c)) + " (" + Eras.Research(c) + ")\n"
-                    + LM.Get("ngd_city_gold") + " " + Economy.Gold(c) + "   " + LM.Get("ngd_row_debt") + " " + Economy.Get(c, "debt")
-                    + (Economy.Get(c, "crisis") > 0 ? "   <color=#ff6060>" + LM.Get("ngd_row_crisis") + "</color>" : "") + "\n"
-                    + (GuildSystem.HasGuild(c) ? LM.Get("ngd_guild_tier_" + GuildSystem.GuildTier(c)) + " (" + GuildSystem.Fame(c) + ")" : "-")
-                    + "   " + LM.Get("ngd_cultist") + " " + Cult.CountIn(c)
-                    + string.Concat(Jianghu.Sects.Where(s => Jianghu.HQ(s.Id) == c).Select(s => "\n<color=" + s.Color + ">◆ " + LM.Get("ngd_jh_hq") + ": " + Jianghu.SectName(s.Id) + "</color>"));
+            {
+                SetIfChanged(_govHeader, name);
+                SetIfChanged(_lnEra, Eras.Name(Eras.CityEra(c)));
+                SetIfChanged(_lnResearch, Num.Short(Eras.Research(c)));
+                SetIfChanged(_lnGovGold, "<color=#ffd76a>" + Num.Short(Economy.Gold(c)) + "</color>");
+                int debt = Economy.Get(c, "debt"), crisis = Economy.Get(c, "crisis");
+                SetIfChanged(_lnDebt, debt > 0 ? "<color=#ff9a6a>" + Num.Short(debt) + "</color>" : "0");
+                SetIfChanged(_lnCrisis, crisis > 0 ? "<color=#ff6060>" + crisis + "</color>" : "<color=#8aff8a>" + LM.Get("ngd_ln_no") + "</color>");
+                SetIfChanged(_lnGuild, GuildSystem.HasGuild(c) ? LM.Get("ngd_guild_tier_" + GuildSystem.GuildTier(c)) + "  <color=#a8a8a0>(" + GuildSystem.Fame(c) + ")</color>" : "<color=#888888>-</color>");
+                int cult = Cult.CountIn(c);
+                SetIfChanged(_lnCult, cult > 0 ? "<color=#c070f0>" + cult + "</color>" : "0");
+                SetBlock(_govHq, string.Join("\n", Jianghu.Sects.Where(s => Jianghu.HQ(s.Id) == c).Select(s => "<color=" + s.Color + ">◆ " + LM.Get("ngd_jh_hq") + ": " + Jianghu.SectName(s.Id) + "</color>")));
+            }
         }
     }
 

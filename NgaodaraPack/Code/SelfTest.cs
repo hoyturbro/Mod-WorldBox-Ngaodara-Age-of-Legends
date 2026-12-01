@@ -657,14 +657,15 @@ namespace NgaodaraPack
                         string[] els = { "fire", "ice", "thunder", "holy", "dark", "poison", "blood", "nature" };
                         for (int k = 0; k < els.Length; k++)
                         {
-                            float x = c0.x - 7f + k * 2f;
-                            FxPlayer.Play("slash_" + els[k], new Vector3(x, c0.y + 3.2f, 0), 0.8f, 0, 0.08f, null, null, true, 3f);
-                            FxPlayer.Play("burst_" + els[k], new Vector3(x, c0.y + 1.8f, 0), 0.55f, 0, 0.08f, null, null, true, 3f);
-                            FxPlayer.Play("cast_" + els[k], new Vector3(x, c0.y + 0.6f, 0), 0.9f, 0, 0.08f, null, null, true, 3f);
-                            FxPlayer.Play("wave_" + els[k], new Vector3(x, c0.y - 0.9f, 0), 1.8f, 0, 0.08f, null, null, true, 3f);
-                            FxPlayer.Play("buff_" + els[k], new Vector3(x, c0.y - 2.4f, 0), 0.55f, 0, 0.08f, null, null, true, 3f);
+                            float x = c0.x - 12.6f + k * 3.6f;
+                            FxPlayer.Play("slash_" + els[k], new Vector3(x, c0.y + 6.0f, 0), 1.4f, 0, 0.08f, null, null, true, 3f);
+                            FxPlayer.Play("burst_" + els[k], new Vector3(x, c0.y + 4.2f, 0), 1.1f, 0, 0.08f, null, null, true, 3f);
+                            FxPlayer.Play("cast_" + els[k], new Vector3(x, c0.y + 2.6f, 0), 1.6f, 0, 0.08f, null, null, true, 3f);
+                            FxPlayer.Play("wave_" + els[k], new Vector3(x, c0.y + 0.6f, 0), 3.0f, 0, 0.08f, null, null, true, 3f);
+                            FxPlayer.Play("buff_" + els[k], new Vector3(x, c0.y - 1.4f, 0), 0.9f, 0, 0.08f, null, null, true, 3f);
+                            FxPlayer.Play("ult_" + els[k], new Vector3(x, c0.y - 4.2f, 0), 3.4f, 0, 0.08f, null, null, true, 3f);
                         }
-                        try { MoveCamera.setFocusUnit(null); MoveCamera.instance.focusOn(c0); MoveCamera.instance.forceZoom(6f); } catch { }
+                        try { MoveCamera.setFocusUnit(null); MoveCamera.instance.focusOn(c0); MoveCamera.instance.forceZoom(10f); } catch { }
                         yield return new WaitForSecondsRealtime(0.25f);
                         yield return Shot("18_fx_gallery_a");
                         yield return new WaitForSecondsRealtime(0.17f);

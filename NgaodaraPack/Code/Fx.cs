@@ -145,33 +145,45 @@ namespace NgaodaraPack
         {
             Vector2 d = to.current_position - from.current_position;
             float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + (idx % 2 == 0 ? 0 : 180) + UnityEngine.Random.Range(-25f, 25f);
-            FxPlayer.Play("slash_" + el, P(to), 0.8f, ang, 0.05f);
+            FxPlayer.Play("slash_" + el, P(to), 1.4f, ang, 0.04f);
         }
 
-        public static void Impact(Actor t, string el, float scale) => FxPlayer.Play("burst_" + el, P(t), 0.55f * scale, UnityEngine.Random.Range(0, 360), 0.06f);
+        public static void Impact(Actor t, string el, float scale) => FxPlayer.Play("burst_" + el, P(t), 1.1f * scale, UnityEngine.Random.Range(0, 360), 0.05f);
 
         public static void Cast(Actor a, Skills.Skill s)
         {
             string el = ElementOf(a, s);
-            FxPlayer.Play("cast_" + el, P(a, -0.05f), s.Ult ? 1.4f : 0.9f, 0, 0.06f, a, null, true, s.Cast);
-            if (s.Ult) FxPlayer.Play("pillar", P(a, 0.6f), 0.4f, 0, 0.06f, a, ElementColor(el), true, s.Cast);
+            float sz = s.Ult ? 2.3f : 1.6f;   // cast_* 48x26: วงอยู่ต่ำกว่ากลางภาพ 3px → ยกขึ้นให้วงอยู่ใต้เท้า
+            FxPlayer.Play("cast_" + el, P(a, -0.05f + sz * 3f / 48f), sz, 0, 0.07f, a, null, true, s.Cast);
+            if (s.Ult)
+            {
+                FxPlayer.Play("pillar", P(a, 0.75f), 0.6f, 0, 0.06f, a, ElementColor(el), true, s.Cast);
+                FxPlayer.Play("buff_" + el, P(a, 0.4f), 0.9f, 0, 0.07f, a, null, true, s.Cast);
+            }
         }
 
-        public static void Area(Actor center, Skills.Skill s, string el) => FxPlayer.Play("wave_" + el, P(center, 0f), Mathf.Min(4f, s.Radius * 1.3f), 0, 0.06f);
+        public static void Area(Actor center, Skills.Skill s, string el)
+        {
+            float sz = Mathf.Clamp(s.Radius * 2.1f, 1.6f, 5f);   // wave_* 56x40: วงรัศมี ≈ 0.45×size · จุดกลางวงต่ำกว่ากลางภาพ 6px
+            FxPlayer.Play("wave_" + el, P(center, sz * 6f / 56f), sz, 0, 0.055f);
+        }
 
         public static void Ultimate(Actor center, string el)
         {
-            FxPlayer.Play("wave_" + el, P(center, 0f), 5f, 0, 0.07f);
+            FxPlayer.Play("wave_" + el, P(center, 5.6f * 6f / 56f), 5.6f, 0, 0.065f);
+            FxPlayer.Play("ult_" + el, P(center, 3.6f * 6f / 64f), 3.6f, 0, 0.06f);   // ult_* 64x64: จุดระเบิดต่ำกว่ากลางภาพ 6px
             if (el == "thunder" || el == "holy" || el == "star")
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 4; i++)
                 {
-                    var off = UnityEngine.Random.insideUnitCircle * 1.4f;
-                    FxPlayer.Play(el == "thunder" ? "bolt" : "pillar", new Vector3(center.current_position.x + off.x, center.current_position.y + off.y + 0.9f, 0), 0.5f, 0, 0.05f, null, ElementColor(el));
+                    var off = UnityEngine.Random.insideUnitCircle * 1.8f;
+                    bool bolt = el == "thunder";
+                    FxPlayer.Play(bolt ? "bolt" : "pillar", new Vector3(center.current_position.x + off.x, center.current_position.y + off.y + (bolt ? 0.88f : 0.75f), 0),
+                        bolt ? 0.7f : 0.6f, 0, 0.05f, null, ElementColor(el));
                 }
         }
 
-        public static void Buff(Actor a, string el) => FxPlayer.Play("buff_" + el, P(a, 0.3f), 0.85f, 0, 0.08f, a);
-        public static void Teleport(Actor a) => FxPlayer.Play("teleport", P(a), 0.7f, 0, 0.05f);
+        public static void Buff(Actor a, string el) => FxPlayer.Play("buff_" + el, P(a, 0.4f), 0.9f, 0, 0.07f, a);
+        public static void Teleport(Actor a) => FxPlayer.Play("teleport", P(a), 0.9f, 0, 0.05f);
 
         public static Color ElementColor(string el)
         {

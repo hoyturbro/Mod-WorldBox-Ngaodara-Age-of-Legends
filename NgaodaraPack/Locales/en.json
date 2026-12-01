@@ -1178,5 +1178,20 @@
   "ngd_jh_ev_cave": "{0} found a hidden cave and obtained the legendary {1}!",
   "ngd_jh_ev_duel": "{0} ({1}) defeated {2} ({3}) in a duel",
   "ngd_jh_ev_tourney_open": "The Grand Martial Tournament opens in {0}! {1} masters compete",
-  "ngd_jh_ev_champion": "{0} of {1} wins the tournament: No.1 Under Heaven, rewarded with {2}!"
+  "ngd_jh_ev_champion": "{0} of {1} wins the tournament: No.1 Under Heaven, rewarded with {2}!",
+  "ngd_ln_cp": "Combat power",
+  "ngd_ln_level": "Level",
+  "ngd_ln_points": "Stat points",
+  "ngd_ln_exp": "Rank EXP",
+  "ngd_st_learned": "Nodes learned",
+  "ngd_sec_settings": "Settings",
+  "ngd_city_sec_amount": "Amount per click",
+  "ngd_ln_era": "Era",
+  "ngd_ln_research": "Research",
+  "ngd_ln_guild": "Guild",
+  "ngd_ln_forge": "Forge",
+  "ngd_ln_no": "None",
+  "ngd_jh_sect_lbl": "Sect",
+  "ngd_jh_position": "Position",
+  "ngd_jh_manual_hint2": "Click an icon = learn / forget\nHover = details\nGold = learned\n★ in the corner = legendary"
 }

@@ -116,6 +116,15 @@ namespace NgaodaraPack
             return img;
         }
 
+        /// <summary>กล่องกรอบ 9-slice ของชุด UI กลาง (ถ้าโหลดภาพไม่ได้ ใช้สีพื้นแทน)</summary>
+        static Image Panel(Transform p, float x, float y, float w, float h, string frame, int border, Color fallback)
+        {
+            var img = Box(p, x, y, w, h, fallback);
+            var s = NgdUi.Sliced(frame, border, border, border, border);
+            if (s != null) { img.sprite = s; img.type = Image.Type.Sliced; img.preserveAspect = false; img.color = Color.white; }
+            return img;
+        }
+
         static Text Label(Transform p, float x, float y, float w, float h, int size, TextAnchor anchor, string text)
         {
             var t = EditorTabs.Txt(p, w * U, h * U, Mathf.Max(6, Mathf.RoundToInt(size * U)), anchor);
@@ -124,17 +133,13 @@ namespace NgaodaraPack
             return t;
         }
 
-        static SimpleButton Btn(Transform p, float x, float y, float w, float h, string text, Color bg, Action act)
+        static SimpleButton Btn(Transform p, float x, float y, float w, float h, string text, Tone tone, Action act)
         {
             var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, p);
             b.Setup(() => { try { act(); } catch (Exception e) { NgdMod.LogOnce("skill tree btn: " + e); } Rebuild(); }, null, text, new Vector2(w * U, h * U));
             Place((RectTransform)b.transform, x, y, w, h);
-            b.Background.color = bg;
-            b.Text.font = LocalizedTextManager.current_font;
-            b.Text.resizeTextForBestFit = false;
-            b.Text.fontSize = Mathf.Max(6, Mathf.RoundToInt(9 * U));
-            b.Text.alignment = TextAnchor.MiddleCenter;
-            b.Text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            NgdUi.Paint(b, tone);
+            NgdUi.StyleLabel(b.Text, Mathf.Max(6, Mathf.RoundToInt(9 * U)));
             b.name = "btn_st_" + text;
             return b;
         }
@@ -224,14 +229,14 @@ namespace NgaodaraPack
             Label(p, DW / 2, 16, 420, 18, 13, TextAnchor.MiddleCenter, "<b><color=#ffd76a>" + LM.Get("ngd_st_title") + "</color></b>");
             Label(p, DW / 2, 32, 420, 12, 8, TextAnchor.MiddleCenter, "<color=#dddddd>" + Legends.FullName(_a)
                   + (rank >= 0 ? "   <color=" + NgdData.RankColors[rank] + ">" + NgdData.RankNames[rank] + "</color>" : "") + "</color>");
-            Btn(p, DW - 26, 18, 22, 18, "✕", new Color(1f, 0.55f, 0.55f), Close);
-            // แท็บหน้า
+            Btn(p, DW - 26, 18, 22, 18, "✕", Tone.Red, Close);
+            // แท็บหน้า (ทอง = หน้าที่เปิดอยู่)
             for (int i = 0; i < Pages.Length; i++)
             {
                 int pi = i;
-                var pb = Btn(p, 48 + 62 * i, 18, 58, 18, LM.Get("ngd_st_page_" + i), i == _page ? new Color(1f, 0.85f, 0.4f) : Color.white, () => { _page = pi; });
+                var pb = Btn(p, 48 + 62 * i, 18, 58, 18, LM.Get("ngd_st_page_" + i), i == _page ? Tone.Gold : Tone.Dark, () => { _page = pi; });
                 pb.name = "btn_st_" + (i + 1);
-                pb.Text.fontSize = Mathf.Max(6, Mathf.RoundToInt(8 * U));
+                pb.Text.resizeTextMaxSize = Mathf.Max(6, Mathf.RoundToInt(8 * U));
             }
 
             // 3 คอลัมน์
@@ -239,16 +244,17 @@ namespace NgaodaraPack
             for (int c = 0; c < page.Length; c++) Column(p, page[c], 14 + c * 191, mine.Contains(page[c]), th);
 
             // แถบข้อมูลโหนดที่เลือก
-            Box(p, DW / 2, 318, DW - 28, 30, new Color(0, 0, 0, 0.35f));
-            Label(p, DW / 2, 318, DW - 40, 28, 8, TextAnchor.MiddleLeft, InfoText());
+            Panel(p, DW / 2, 318, DW - 28, 32, "ui_card", 4, new Color(0, 0, 0, 0.35f));
+            var info = Label(p, DW / 2, 318, DW - 40, 30, 8, TextAnchor.MiddleLeft, InfoText());
+            info.resizeTextForBestFit = true; info.resizeTextMaxSize = info.fontSize; info.resizeTextMinSize = Mathf.Max(5, info.fontSize - 3);
 
             // แถบล่าง: แต้ม · ตกลง · ล้างแต้ม
             int free = FreePoints(), pend = PendingCost();
             Label(p, 110, 346, 200, 16, 11, TextAnchor.MiddleLeft, "<b><color=#ffd76a>" + LM.Get("ngd_st_points") + " " + free.ToString("00") + "</color></b>"
                   + (pend > 0 ? "  <color=#9aff9a>(-" + pend + ")</color>" : ""));
-            Btn(p, 228, 346, 34, 16, "+5", Color.white, () => SkillTree.AddPoints(_a, 5));
-            var ap = Btn(p, DW - 176, 346, 100, 18, LM.Get("ngd_st_apply"), _pending.Count > 0 ? new Color(0.45f, 1f, 0.5f) : new Color(0.6f, 0.75f, 0.6f), Apply);
-            Btn(p, DW - 66, 346, 100, 18, LM.Get("ngd_st_reset"), new Color(1f, 0.5f, 0.5f), ResetAll);
+            Btn(p, 228, 346, 34, 16, "+5", Tone.Dark, () => SkillTree.AddPoints(_a, 5));
+            var ap = Btn(p, DW - 176, 346, 100, 18, LM.Get("ngd_st_apply"), _pending.Count > 0 ? Tone.Green : Tone.Dark, Apply);
+            Btn(p, DW - 66, 346, 100, 18, LM.Get("ngd_st_reset"), Tone.Red, ResetAll);
         }
 
         static void Column(Transform p, string brId, float x0, bool classBranch, bool th)
@@ -256,8 +262,8 @@ namespace NgaodaraPack
             var br = SkillTree.Branches.First(b => b.Id == brId);
             var col = BranchColor.TryGetValue(brId, out var cc) ? cc : Color.white;
             float w = 183, cx = x0 + w / 2;
-            Box(p, cx, 172, w, 254, new Color(0, 0, 0, 0.28f));
-            Box(p, cx, 62, w - 6, 30, new Color(0, 0, 0, 0.35f));
+            Panel(p, cx, 172, w, 254, classBranch ? "ui_card_gold" : "ui_card", 4, new Color(0, 0, 0, 0.28f));
+            Panel(p, cx, 62, w - 6, 30, "ui_header", 5, new Color(0, 0, 0, 0.35f));
             string hex = "#" + ColorUtility.ToHtmlStringRGB(col);
             Label(p, cx, 55, w - 8, 14, 9, TextAnchor.MiddleCenter, "<b><color=" + hex + ">" + (classBranch ? "★ " : "") + br.En.ToUpperInvariant() + "</color></b>");
             Label(p, cx, 69, w - 8, 12, 8, TextAnchor.MiddleCenter, "<color=" + hex + ">(" + br.Th + ")</color>");
@@ -343,7 +349,7 @@ namespace NgaodaraPack
                          : why == "points" ? "<color=#ff8a8a>" + LM.Get("ngd_st_no_points") + "</color>"
                          : "<color=#ffffff>" + string.Format(LM.Get("ngd_node_cost"), SkillTree.Cost(n)) + "</color>";
             string kind = LM.Get(n.Tier == 5 ? "ngd_st_mastery" : n.Passive ? "ngd_node_passive" : "ngd_node_active");
-            string desc = EditorTabs.DescribeSkill(_a, n).Replace("\n", "   ").Trim();
+            string desc = EditorTabs.DescribeSkill(_a, n).Replace("\n", "    ").Trim();
             return "<b><color=" + hex + ">" + SkillTree.Name(n) + "</color></b>  <color=#aaaaaa>" + kind + " · " + LM.Get("ngd_tier") + " " + n.Tier + "</color>   " + state + "\n" + desc;
         }
     }
