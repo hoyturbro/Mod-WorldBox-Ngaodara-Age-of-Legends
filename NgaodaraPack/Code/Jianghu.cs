@@ -240,6 +240,16 @@ namespace NgaodaraPack
             return null;
         }
 
+        // ---- แผนที่ เมือง → สำนักใหญ่ (อ่านจากเธรดวาดภาพได้ปลอดภัย) ----
+        static readonly Dictionary<long, string> _hqByCity = new Dictionary<long, string>();
+        public static void RefreshHQMap()
+        {
+            var m = new Dictionary<long, string>();
+            foreach (var s in Sects) { var c = HQ(s.Id); if (c != null && !m.ContainsKey(c.getID())) m[c.getID()] = s.Id; }
+            lock (_hqByCity) { _hqByCity.Clear(); foreach (var kv in m) _hqByCity[kv.Key] = kv.Value; }
+        }
+        public static string HQSectOf(long cityId) { lock (_hqByCity) return _hqByCity.TryGetValue(cityId, out var s) ? s : null; }
+
         public static List<Actor> Members(string sect) =>
             World.world.units.Where(u => u != null && u.isAlive() && GetSect(u) == sect).ToList();
 
@@ -304,6 +314,7 @@ namespace NgaodaraPack
         {
             Months++;
             EnsureHQ(cities);
+            RefreshHQMap();
             var all = World.world.units.Where(u => u != null && u.isAlive() && u.asset != null && u.asset.can_be_inspected).ToList();
             var bySect = new Dictionary<string, List<Actor>>();
             foreach (var s in Sects) bySect[s.Id] = new List<Actor>();
@@ -341,7 +352,9 @@ namespace NgaodaraPack
                 foreach (var a in mem)
                 {
                     int pos = Position(a);
-                    int gain = 1 + (pos >= 1 ? 1 : 0) + (pos >= 3 ? 2 : 0) + (Secluded(a) ? 4 : 0);
+                    bool atHQ = a.getCity() != null && a.getCity() == HQ(s.Id);
+                    int gain = 1 + (pos >= 1 ? 1 : 0) + (pos >= 3 ? 2 : 0) + (Secluded(a) ? 4 : 0) + (atHQ ? 1 : 0);
+                    if (atHQ && NgdData.GetRank(a) >= 0) Progression.AddExp(a, 2 + pos);   // ฝึกที่หอสำนัก
                     if (UnityEngine.Random.value < 0.5f) AddQi(a, gain);
                     if (pos >= 1 && !Knows(a, s.Manuals[1]) && UnityEngine.Random.value < 0.08f)
                     {

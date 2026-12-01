@@ -266,6 +266,7 @@ namespace NgaodaraPack
             yield return new WaitForSecondsRealtime(s);
             try { act(); } catch (Exception e) { NgdMod.LogOnce("later: " + e.Message); }
         }
+        static float _hqT;
         void Update()
         {
             if (World.world == null) return;
@@ -277,6 +278,8 @@ namespace NgaodaraPack
                 try { WorldGen.Ensure(); } catch (Exception e) { NgdMod.LogOnce("worldgen window: " + e.Message); }
                 try { JianghuUI.EnsureWindow(); } catch (Exception e) { NgdMod.LogOnce("jianghu window: " + e.Message); }
             }
+            _hqT -= Time.unscaledDeltaTime;
+            if (_hqT <= 0f) { _hqT = 3f; try { Jianghu.RefreshHQMap(); } catch { } }   // หอสำนัก: อัปเดตแผนที่สำนักใหญ่บนเธรดหลัก
             bool paused = false;
             try { paused = World.world.isPaused(); } catch { }
             if (paused) return;

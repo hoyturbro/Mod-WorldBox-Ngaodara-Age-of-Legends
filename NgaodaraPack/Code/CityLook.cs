@@ -100,7 +100,9 @@ namespace NgaodaraPack
                     return "mansion";
                 case "type_tent": return "shack";
                 case "type_hall": return capital ? "castle" : "hall";
-                case "type_temple": return capital && era >= Eras.Iron ? "cathedral" : "temple";
+                case "type_temple":
+                    if (c != null && Jianghu.HQSectOf(c.getID()) is string hq && Frames("sect_" + hq) != null) return "@sect_" + hq;   // สำนักใหญ่
+                    return capital && era >= Eras.Iron ? "cathedral" : "temple";
                 case "type_barracks": return "barracks";
                 case "type_market": return "market";
                 case "type_watch_tower": return "tower";

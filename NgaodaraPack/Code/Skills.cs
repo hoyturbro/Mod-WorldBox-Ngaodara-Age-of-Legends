@@ -307,8 +307,10 @@ namespace NgaodaraPack
             return baseDmg * s.Mult * statBonus * legend;
         }
 
+        static int _fxBudget;
         static void Resolve(Actor a, Actor target, Skill s)
         {
+            _fxBudget = s.Ult ? 6 : 4;   // เอฟเฟกต์ระเบิดสูงสุดต่อการร่าย 1 ครั้ง
             string fx = Fx.ElementOf(a, s);
             switch (s.Kind)
             {
@@ -368,7 +370,7 @@ namespace NgaodaraPack
             bool crit = UnityEngine.Random.value < 0.05f + NgdData.GetStat(a, LUK) * 0.01f;
             if (crit) dmg *= 1.8f;
             if (slash) Fx.Slash(a, t, fx, idx);
-            Fx.Impact(t, fx, s.Ult ? 1.4f : 1f);
+            if (_fxBudget-- > 0) Fx.Impact(t, fx, s.Ult ? 1.4f : 1f);
             t.getHit(dmg, true, AttackType.Weapon, a, false, false, true);
             DamageNumbers.Show(t, (int)dmg, crit ? DamageNumbers.Style.Crit : DamageNumbers.Style.Normal);
             if (s.TStatus != null && t.isAlive()) Status(t, s.TStatus, s.TTime);

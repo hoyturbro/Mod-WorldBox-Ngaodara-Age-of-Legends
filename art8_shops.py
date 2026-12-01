@@ -8,39 +8,56 @@ from art7_eras import ERA_IDS, base_y, seed_of, door_, GOLDPX
 from art12_build_kit import pal, put, hline, vline, frect, darken
 from art3_buildings import save_frames
 
-# ---------------------------------------------------------------- ป้ายรูป 5x5
+# ---------------------------------------------------------------- ป้ายรูป 7x7 (บนกระดานพื้นเข้ม ขอบ 1px → อ่านออกตอนซูมออก)
+#   '#'=สีหลัก  'o'=สีรอง/ไฮไลต์  'k'=จุดมืด (ตา/ร่อง)  '.'=พื้นกระดาน
+#   พิกัด (x,y) ที่ส่งเข้ามายังเป็นมุมบนซ้ายของช่อง 5x5 แบบเดิม — ป้ายใหม่ขยายออกรอบจุดเดิม 1px ทุกด้าน
 ICON = {
-    "mug":   [".###.", ".#o##", ".#o#.", ".#o##", ".###."],
-    "bread": [".....", ".###.", "#ooo#", "#####", "....."],
-    "sword": ["....#", "...#.", "#.#..", ".#...", "#.#.."],
-    "cross": [".#.", "###", ".#."],
-    "book":  ["##.##", "#o#o#", "#o#o#", "#o#o#", "#####"],
-    "horse": ["...##", "#####", "####.", "#..#.", "#..#."],
-    "coin":  [".###.", "#o#o#", "#ooo#", "#o#o#", ".###."],
-    "scale": ["..#..", "#####", "#.#.#", "#.#.#", ".###."],
-    "flask": [".###.", "..#..", ".#o#.", "#ooo#", ".###."],
-    "fish":  [".....", "#.##.", "#####", "#.##.", "....."],
-    "pick":  ["####.", "...#.", "..#..", ".#...", "#...."],
-    "herb":  ["..#..", ".###.", "#.#.#", "..#..", "..#.."],
+    "mug":   [".ooo...", "ooooo..", "#k#k###", "#k#k#.#", "#k#k#.#", "#k#k###", "#####.."],
+    "bread": [".......", ".#####.", "#o#o#o#", "#######", "#######", ".#####.", "......."],
+    "sword": [".....oo", "....ooo", "...ooo.", "#.ooo..", ".##o...", ".##....", "#..#..."],
+    "cross": ["..###..", "..#o#..", "###o###", "#ooooo#", "###o###", "..#o#..", "..###.."],
+    "book":  [".##.##.", "#oo#oo#", "#oo#oo#", "#oo#oo#", "#oo#oo#", "###.###", "...#..."],
+    "horse": ["...#.#.", "..#####", ".###k##", "#######", "##..###", "....###", "...####"],
+    "coin":  ["..###..", ".#ooo#.", "#oo#oo#", "#o###o#", "#oo#oo#", ".#ooo#.", "..###.."],
+    "scale": ["...o...", "#######", ".#.#.#.", "###o###", "...#...", "...#...", ".#####."],
+    "flask": ["..###..", "..o.o..", "..o.o..", ".o###o.", "o#####o", "o#####o", ".ooooo."],
+    "fish":  [".......", "....##.", "#.#####", "##o##k#", "#.#####", "....##.", "......."],
+    "pick":  [".#####.", "#..o..#", "...o...", "...o...", "...o...", "...o...", "...o..."],
+    "herb":  ["...#...", ".#.#.#.", "##.#.##", ".##o##.", "...o...", "...o...", "..ooo.."],
 }
-ICOL = {"mug": ("#e0b040", "#fff0c0"), "bread": ("#e09040", "#ffd890"), "sword": ("#c8d0dc", "#ffffff"), "cross": ("#e03a3a", "#ff8a8a"),
-        "book": ("#3a5aa0", "#f0e8d0"), "horse": ("#e8c890", "#c8905a"), "coin": ("#e0b040", "#fff27a"), "scale": ("#c8a040", "#fff0a0"),
-        "flask": ("#5aa05a", "#9aff7a"), "fish": ("#7aa8c8", "#c8e8ff"), "pick": ("#d0d0dc", "#a07a4a"), "herb": ("#4aa04a", "#9aff7a")}
-BOARD = {"stone": "HIDE", "bronze": "WOOD", "iron": "WOOD", "kingdom": "WOODLT", "magic": "MROOF", "star": "STEEL"}
+ICOL = {"mug": ("#e0b040", "#fff0c0"), "bread": ("#e09040", "#ffd890"), "sword": ("#8a6a4a", "#e8eef8"), "cross": ("#e03a3a", "#ffe0e0"),
+        "book": ("#4a7ad0", "#f0e8d0"), "horse": ("#e8c890", "#c8905a"), "coin": ("#d0a030", "#fff27a"), "scale": ("#e0b850", "#fff0a0"),
+        "flask": ("#9ad0e0", "#9aff7a"), "fish": ("#7ab8e0", "#e0f4ff"), "pick": ("#d0d0dc", "#b08050"), "herb": ("#5ac05a", "#b0ff8a")}
+BOARD = {"stone": "HIDE", "bronze": "WOOD", "iron": "WOOD", "kingdom": "WOODDK", "magic": "MROOF", "star": "STEEL"}
 MAT = {"stone": "COBBLE", "bronze": "MUD", "iron": "COBBLE", "kingdom": "STONEW", "magic": "MSTONE", "star": "ALLOY"}
+SIGN = 7   # ขนาดรูปป้าย
+
+
+def _fit(b, x, y, top=2):
+    """ขยับป้ายไม่ให้ล้นขอบภาพ (พิกัดแบบเดิม: มุมบนซ้ายช่อง 5x5)"""
+    return max(2, min(b.w - SIGN, x)), max(top, min(b.h - SIGN, y))
 
 
 def sign_icon(b, x, y, kind, era):
-    pat = ICON[kind]; h = len(pat); w = len(pat[0])
-    rect(b, x - 1, y - 1, x + w, y + h, BOARD[era], None, None, base_tone=1)
+    pat = ICON[kind]
+    x, y = _fit(b, x, y)
+    x0, y0 = x - 1, y - 1                       # มุมบนซ้ายของรูป 7x7
+    bp = pal(BOARD[era])
+    frect(b, x0 - 1, y0 - 1, x0 + SIGN, y0 + SIGN, bp[0])     # กรอบเข้ม
+    frect(b, x0, y0, x0 + SIGN - 1, y0 + SIGN - 1, bp[1])     # พื้นกระดานเข้ม (ตัดกับรูปสว่าง)
+    hline(b, x0, x0 + SIGN - 1, y0, bp[2])                    # ขอบบนสว่างขึ้นนิด (มีมิติ)
     c1, c2 = ICOL[kind]
+    hi = 4 if era in ("magic", "star") else 3
     for j, row in enumerate(pat):
         for i, ch in enumerate(row):
-            if ch == "#": put(b, x + i, y + j, ramp_c(c1, 3) if era not in ("magic", "star") else ramp_c(c1, 4))
-            elif ch == "o": put(b, x + i, y + j, ramp_c(c2, 3))
-    if era == "magic": put(b, x + w, y - 1, RUNE[4])
+            if ch == "#": put(b, x0 + i, y0 + j, ramp_c(c1, hi))
+            elif ch == "o": put(b, x0 + i, y0 + j, ramp_c(c2, 3 if c2 not in ("#ffffff",) else 4))
+            elif ch == "k": put(b, x0 + i, y0 + j, (24, 16, 12, 255))
+    if era == "magic": put(b, x0 + SIGN, y0 - 1, RUNE[4]); put(b, x0 - 1, y0 + SIGN, RUNE[3])
     if era == "star":
-        for i in range(-1, w + 1): put(b, x + i, y + h, pal("GLASS")[3])
+        for i in range(-1, SIGN + 1): put(b, x0 + i, y0 + SIGN, pal("GLASS")[3])
+    if era == "kingdom":   # หมุดทองมุมกระดาน
+        put(b, x0 - 1, y0 - 1, GOLDPX); put(b, x0 + SIGN, y0 - 1, GOLDPX)
 
 
 def ramp_c(c, i): return pal(c)[i]
@@ -49,16 +66,17 @@ def ramp_c(c, i): return pal(c)[i]
 def post_sign(b, x, base, kind, era, h=6):
     """ป้ายบนเสาตั้งพื้น (อ่านง่ายทุกยุค)"""
     pole = {"stone": "LOG", "bronze": "WOOD", "iron": "WOODDK", "kingdom": "WOODDK", "magic": "MROOF", "star": "STEEL"}[era]
-    w = len(ICON[kind][0])
-    vline(b, x + w // 2, base - h, base, pal(pole)[1])
-    sign_icon(b, x, base - h - len(ICON[kind]) - 1, kind, era)
+    x, _ = _fit(b, x, 0)
+    vline(b, x + 2, base - h, base, pal(pole)[1]); vline(b, x + 3, base - h + 1, base, pal(pole)[0])
+    sign_icon(b, x, base - h - 6, kind, era)
 
 
 def hanging_sign(b, x, y, kind, era):
-    """ป้ายแขวนจากคานยื่นออกจากผนัง: (x,y)=มุมบนซ้ายของป้าย"""
+    """ป้ายแขวนจากคานยื่นออกจากผนัง: (x,y)=มุมบนซ้ายของป้าย (ช่อง 5x5 เดิม)"""
+    x, y = _fit(b, x, y, 4)
     wp = pal("IRON" if era in ("kingdom", "star") else "WOODDK")
-    hline(b, x - 2, x + 4, y - 3, wp[1]); put(b, x - 2, y - 2, wp[1])
-    put(b, x, y - 2, wp[2]); put(b, x + 4, y - 2, wp[2])
+    hline(b, x - 3, x + 5, y - 4, wp[1]); hline(b, x - 3, x + 5, y - 5, wp[3]); put(b, x - 3, y - 3, wp[1])
+    put(b, x - 1, y - 3, wp[2]); put(b, x + 5, y - 3, wp[2])
     sign_icon(b, x, y, kind, era)
 
 
@@ -97,8 +115,8 @@ def tavern(b, era):
         top = base - 7
     else:
         top = body(b, era, 3, 23, base, 10, 12)
-    hanging_sign(b, 26, top + 1, "mug", era)
     barrel(b, W - 5, base); barrel(b, W - 9, base) if era != "star" else crate(b, W - 9, base)
+    hanging_sign(b, 26, top + 1, "mug", era)   # วาดป้ายหลังของประกอบ ไม่ให้โดนบัง
     if era == "stone": firepit(b, W - 2, base - 6) if False else None
 
 
@@ -188,9 +206,9 @@ def healer(b, era):
     base = base_y(b); W = b.w
     top = body(b, era, 3, 19, base, 8, 10)
     kind = "cross" if era in ("kingdom", "star", "magic") else "herb"
-    hanging_sign(b, 22, top + 1, kind, era)
     for x in (W - 7, W - 3):   # กระถางสมุนไพร
         pot(b, x - 1, base, "CLAY"); put(b, x, base - 5, pal("LEAF")[3]); put(b, x + 1, base - 6, pal("LEAF")[4]); put(b, x - 1, base - 6, pal("LEAF")[2])
+    hanging_sign(b, 22, top + 1, kind, era)   # วาดป้ายหลังกระถาง ไม่ให้โดนบัง
 
 
 def school(b, era):

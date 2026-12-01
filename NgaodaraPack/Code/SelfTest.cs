@@ -136,6 +136,7 @@ namespace NgaodaraPack
             Application.Quit();
         }
 
+        Building _hqHall;
         bool _probe;
 
         static string Path2(Transform t) => t.parent == null ? t.name : Path2(t.parent) + "/" + t.name;
@@ -452,6 +453,17 @@ namespace NgaodaraPack
                 var cl = World.world.cities.Where(c => c != null && c.isAlive()).ToList();
                 for (int k = 0; k < 6; k++) Jianghu.MonthlyTick(cl);
                 Check("jh.sect_hq", () => { int n = Jianghu.Sects.Count(x => Jianghu.HQ(x.Id) != null); W("  sects with HQ " + n); return n >= 3; });
+                Jianghu.RefreshHQMap();
+                {
+                    var hall = World.world.buildings.FirstOrDefault(b => b != null && b.isAlive() && b.asset.type == "type_temple" && b.getCity() != null && Jianghu.HQSectOf(b.getCity().getID()) != null);
+                    if (hall != null)
+                    {
+                        string kind = CityLook.KindFor(hall, Eras.CityEra(hall.getCity()));
+                        Check("jh.hq_hall_skin", () => { W("  hq temple in " + hall.getCity().name + " -> " + kind); return kind != null && kind.StartsWith("@sect_"); });
+                        _hqHall = hall;
+                    }
+                    else W("  no temple in any HQ city (skip hall skin check)");
+                }
                 int members = World.world.units.Count(u => u != null && u.isAlive() && Jianghu.GetSect(u) != "");
                 W("  sect members after 6 months: " + members);
                 var jsect = Jianghu.Sects[0];
@@ -1108,6 +1120,12 @@ namespace NgaodaraPack
                     yield return Shot("11_city_" + Eras.Ids[e]);
                 }
                 CityLook.ForceEra = -1;
+            }
+            if (_hqHall != null && _hqHall.isAlive())
+            {
+                try { MoveCamera.instance.focusOn(_hqHall.current_position); MoveCamera.instance.forceZoom(12f); } catch { }
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Shot("21_sect_hall");
             }
 
             // ---------- ตัวสร้างโลกเงาดารา (ทำท้ายสุด เพราะสร้างโลกใหม่ทับโลกทดสอบ) ----------
