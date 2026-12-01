@@ -56,6 +56,7 @@ namespace NgaodaraPack
         // ---------- อ้างอิง UI ----------
         static Text _statsHeader, _armoryHeader, _divineHeader, _applyLabel;
         static Text _lnHp, _lnCp, _lnLv, _lnPts, _lnAge, _lnLvBonus, _lnUnsaved;
+        static Text _lnRefine;
         static Text _lnWeapon, _lnSet, _lnDivHp, _lnDivExp, _divTags, _petInfo;
         static Image _badge;
         static readonly TextInput[] _inputs = new TextInput[7];
@@ -336,6 +337,15 @@ namespace NgaodaraPack
             _armoryHeader.gameObject.SetActive(false);
             _lnWeapon = NgdUi.StatLine(hg, "ui_i_sword", LM.Get("ngd_weapon"));
             _lnSet = NgdUi.StatLine(hg, "tab_armory", LM.Get("ngd_set_bonus"));
+            // ตีบวก: ปุ่มเทพ (ฟรี แต่ยังมีโอกาสล้มเหลวตามจริง) + ปุ่มรีเซ็ต
+            var rr = Row(hg, 22);
+            IconBtn(rr, "plus", 22, "ngd_rf_btn", () => Act(() =>
+            {
+                int r = Refine.Try(_target);
+                Toast(LM.Get(r == 1 ? "ngd_rf_ok" : r == 0 ? "ngd_rf_fail" : r == -1 ? "ngd_rf_drop" : "ngd_rf_cant") + Refine.Tag(_target));
+            }, "ngd_rf_btn"));
+            IconBtn(rr, "ui_i_warn", 22, "ngd_rf_reset", () => Act(() => Refine.Set(_target, 0), "ngd_rf_reset"));
+            _lnRefine = Txt(rr, 150, 20, 8, TextAnchor.MiddleLeft);
 
             Section(p, "ngd_sec_relic");
             var gw = NgdUi.Group(p);
@@ -779,7 +789,10 @@ namespace NgaodaraPack
             string w = a.equipment?.weapon?.getItem()?.getAsset()?.id;
             if (_lnWeapon != null)
             {
-                _lnWeapon.text = w != null ? LM.Get("item_" + w) : "<color=#888888>-</color>";
+                _lnWeapon.text = w != null ? LM.Get("item_" + w) + Refine.Tag(a) : "<color=#888888>-</color>";
+                int rl = Refine.Level(a);
+                if (_lnRefine != null) _lnRefine.text = rl >= Refine.Max ? LM.Get("ngd_rf_max")
+                    : string.Format(LM.Get("ngd_rf_line"), rl, rl + 1, Mathf.RoundToInt(Refine.Chance[rl] * 100), rl * 6);
                 _lnSet.text = def != null ? LM.Get("ngd_el_" + def) + "  <color=#ffd76a>" + pieces + "/6</color>" : "<color=#888888>-</color>";
             }
             bool imm = NgdData.IsImmortal(a);

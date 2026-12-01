@@ -472,6 +472,16 @@ namespace NgaodaraPack
                 A.setStatsDirty(); A.updateStats(); float d0 = A.stats["damage"];
                 Jianghu.SetQi(A, 500); A.setStatsDirty(); A.updateStats(); float d1 = A.stats["damage"];
                 Check("jh.qi_raises_damage", () => { W($"  damage qi0 {d0} -> qi500 {d1}"); return d1 > d0 * 1.5f; });
+                // ตีบวก: +0 → +1 ต้องสำเร็จ 100% · +5 ต้องแรงขึ้น ~30%
+                if (A.equipment?.weapon?.getItem() != null)
+                {
+                    Refine.Set(A, 0); A.setStatsDirty(); A.updateStats(); float r0 = A.stats["damage"];
+                    int tr = Refine.Try(A);
+                    Refine.Set(A, 5); A.setStatsDirty(); A.updateStats(); float r5 = A.stats["damage"];
+                    Check("rf.refine", () => { W($"  refine try={tr} dmg +0 {r0} -> +5 {r5}"); return tr == 1 && r5 > r0 * 1.25f; });
+                    Refine.Set(A, 0); A.setStatsDirty(); A.updateStats();
+                }
+                else W("  A has no weapon (skip refine check)");
                 Jianghu.Learn(A, "void_sword");
                 Check("jh.manual_skill_available", () => SkillTree.Available(A).Any(x => x.Id == "man_void_sword") && SkillTree.Name(Jianghu.SkillOf(Jianghu.GetManual("void_sword"))).Length > 0);
                 Check("jh.legendary_unique", () => Jianghu.FreeLegendary() != "void_sword");

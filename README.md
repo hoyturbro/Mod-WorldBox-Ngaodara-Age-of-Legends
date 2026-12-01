@@ -13,6 +13,10 @@ Fully playable in **Thai** and **English**.
   - The winner plunders the loser's secret manual. A winning attacker also seizes the enemy headquarters, and the losing sect master is deposed.
   - The winning side's top duelist is hailed as the war hero and gains renown and inner energy. It's recorded in their biography.
   - A sect that falls far behind may lose disciples, who defect to the winning side mid-war. Their former sect hunts them down later for a duel to the death.
+- **Weapon refining, +1 to +10**
+  - Each level adds +6% damage; from +7 up it also adds health.
+  - The success chance drops with every level, and from +7 a failure drops the weapon one level.
+  - Cities with a Divine Forge refine their best hero's weapon for gold. The armory tab has a god button to refine or reset.
 - **Balance pass:** tuned with a 1,000-year simulation (`balance_sim3.py`).
   - Rank S takes about 100 years and S5★ about 500 years.
   - Inner energy grows more slowly.
