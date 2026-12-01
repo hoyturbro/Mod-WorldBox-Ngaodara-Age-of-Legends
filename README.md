@@ -1,39 +1,65 @@
 # Ngaodara: Age of Legends (เงาดารา: ยุคแห่งตำนาน)
 
-A large modpack for **WorldBox** (built on [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader)).
-Heroes rise through ranks, cities grow through eras with their own architecture, and legends are written in the chronicle.
+A large modpack for **WorldBox**, built on [NeoModLoader](https://github.com/WorldBoxOpenMods/ModLoader).
+Heroes rise through ranks and martial sects, and cities grow through eras that each have their own architecture. Legends are written into the chronicle and into every hero's biography.
 Fully playable in **Thai** and **English**.
 
 ![City through the eras](docs/city_eras.png)
 
+## What's new in v0.6.0
+- **Martial World (ยุทธภพ)**
+  - 9 sects across righteous, neutral and unorthodox alignments, each with its own headquarters hall.
+  - Inner energy measured in years, closed-door cultivation and qi deviation.
+  - 22 martial manuals, 4 of them legendary and unique in the world.
+  - Duels, plus a Grand Tournament every 5 years.
+  - Martial titles.
+- **Companions:** wolves, bears, fire spirits, skeleton servants and (by god power) dragons. They follow their master and fight their enemies.
+- **Guild quest board:** escorts, bounties, cave exploration, bandits, rifts, gathering and live monster hunts.
+- **Hero biographies:** an automatic life timeline for every hero.
+- **Full visual overhaul:**
+  - all city buildings for every era
+  - skill effects, including 11 new ultimate animations
+  - the whole mod UI
+  - pixel-perfect in-hand weapons and new rank badges
+
 ## Features
 
 **Heroes and power**
-- Ranks E → D → C → B → A → S → SS → SSS → U → M → G, each with 12 stars. Breakthroughs can fail.
+- Ranks E → D → C → B → A → S → SS → SSS → U → M → G, each with 12 stars. Breakthroughs can fail, and failing a legend gate costs stars.
 - Lifespan grows with rank. Reaching S takes about 100 years; S5★ and above need 500+ years.
-- 7 RPG stats (STR, AGI, VIT, INT, SPI, LUK, CHA) up to 9,999,999,999, plus game level up to 10,000 (MAX). Level, rank and stats are linked.
-- 30 classes, chosen at the guild when an NPC comes of age (or they stay freelancers).
-- Skills:
+- 7 RPG stats (STR, AGI, VIT, INT, SPI, LUK, CHA) up to 9,999,999,999, plus game level up to 10,000 (MAX). Level, rank and stats are all linked.
+- 30 classes, chosen at the guild when an NPC comes of age.
+- Skill sources:
   - class skills
   - divine set skills
   - divine weapon skills
-  - a self-learned Skill Tree (9 branches, 81 nodes)
-  - 7 slots, including an ultimate
-- Own pixel-art skill effects for 11 elements, plus damage numbers.
+  - martial manuals
+  - a Skill Tree (9 branches, 81 nodes)
+- 7 skill slots, including an ultimate.
 
 ![Skill Tree](docs/skill_tree.png)
 
+**Martial World**
+- Sects choose disciples of any race. Ranks within a sect: outer disciple → inner disciple → elder → sect master.
+- Inner energy (up to 1,000 years gives ×3 damage and health) also raises mana and lifespan.
+
+| Martial World window | Martial tab (edit everything) |
+|---|---|
+| ![Martial world](docs/martial_world.png) | ![Martial tab](docs/martial_tab.png) |
+
+![Sect halls](docs/sect_halls.png)
+
 **Gear**
-- 20 divine sets × 6 pieces. Each set has a full-set effect and a set skill.
-- 20 divine weapons. Each one is unique in the world and has its own weapon skill.
-- City **Divine Forge**: cities gradually stockpile large amounts of resources to forge divine gear for their best hero.
+- 20 divine sets × 6 pieces, each with a full-set effect and a set skill.
+- 20 divine weapons, each unique in the world and with its own skill.
+- City **Divine Forge**: cities stockpile huge amounts of resources to forge gear for their best hero.
 
 ![Divine Forge](docs/divine_forge.png)
 
 **Cities and eras**
-- 6 eras: Stone, Bronze, Iron, Kingdom, Magic, Star. Cities research their way forward.
-- Every city building changes its **shape** with the city's era. Houses follow the game's upgrade levels, and the capital gets a king's castle.
-- 15 new functional buildings built by cities of every race:
+- 6 eras: Stone, Bronze, Iron, Kingdom, Magic, Star.
+- Every city building changes shape with its era. Houses follow the game's upgrade levels; the capital gets a king's castle; sect headquarters get their own halls.
+- 15 functional new buildings:
   - guild
   - tavern
   - bank
@@ -45,29 +71,41 @@ Fully playable in **Thai** and **English**.
   - courthouse
   - bathhouse
   - and more
-- City economy: trade, taxes, banks, debt, crisis, guild fame.
+- City economy: trade, taxes, banks, debt, crisis, guild fame, and the quest board.
 
 ![Architecture per era](docs/architecture.png)
 
+![Shops per era](docs/shops.png)
+
+**Quests and biographies**
+
+![Biography and quest board](docs/bio_and_quests.png)
+
+**Effects**
+
+![Ultimates](docs/ultimates.png)
+
 **World and god tools**
-- Ngaodara World Creator gives you a one-click new world:
-  - 5 world shapes
+- Ngaodara World Creator: a one-click new world. You choose:
+  - shape
   - size
   - kingdoms per race
   - starting era
   - starter heroes
 - Character editor tabs inside the vanilla unit window:
-  - stats
-  - basic info
-  - children
-  - divine powers
-  - skills
+  - Stats
+  - Divine powers and companions
+  - Skills
+  - Martial World
+  - Biography
 - City tabs:
   - storage
   - governance
-  - forge
-- Chronicle of legends, with clickable heroes and events.
-- Rifts, calamities, cults, and all creatures and equipment unlocked.
+  - divine forge
+  - quest board
+- Chronicle of legends, rifts, calamities and cults. All creatures and all equipment are unlocked.
+
+![UI](docs/ui.png)
 
 | World Creator | New world |
 |---|---|
