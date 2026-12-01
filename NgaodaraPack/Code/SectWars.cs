@@ -90,6 +90,7 @@ namespace NgaodaraPack
                     AddTension(g.Id, b.Id, r < 0.25f ? 1 : r > 0.93f ? -1 : 0);   // ขึ้นช้า ๆ และจางลงบ้างถ้าไม่มีเรื่อง
                 }
 
+            HuntTraitors();
             var l = Wars();
             foreach (var w in l.ToList()) Battle(w, l);
             Save(l);
@@ -145,6 +146,7 @@ namespace NgaodaraPack
                 if (traitor != null && toDef != null)
                 {
                     Jianghu.Leave(traitor); Jianghu.Join(traitor, toDef);
+                    WorldData.SetString("sw_traitors", (WorldData.GetString("sw_traitors") + ";" + traitor.getID() + ":" + from).Trim(';'));
                     Bio.AddKey(traitor, "ngd_sw_bio_defect", N(from), N(to));
                     Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_defect"), Jianghu.DisplayName(traitor), N(from), N(to)), traitor, NgdData.GetRank(traitor) >= 3);
                 }
@@ -197,6 +199,37 @@ namespace NgaodaraPack
             foreach (var a in Jianghu.Members(win).Concat(Jianghu.Members(lose))) a?.data.set("ngd_sw_w", 0);
             Jianghu.Event(string.Format(LM.Get(attackerWins ? "ngd_sw_ev_win_siege" : "ngd_sw_ev_win_defend"), N(win), N(lose), w.ScoreA + " : " + w.ScoreD, w.Dead)
                           + (plunder != null ? " " + string.Format(LM.Get("ngd_sw_ev_plunder"), Jianghu.ManualName(plunder)) : ""), null, true);
+        }
+
+        /// <summary>ล่าคนทรยศ: ทุกเดือนโอกาส 4% ต่อคน ที่ผู้อาวุโส/เจ้าสำนักของสำนักเดิมตามไปดวลถึงตาย (ชนะ = ตาย · แพ้ = รอดและพ้นบัญชี)</summary>
+        static void HuntTraitors()
+        {
+            var raw = WorldData.GetString("sw_traitors");
+            if (string.IsNullOrEmpty(raw)) return;
+            var keep = new List<string>();
+            foreach (var e in raw.Split(';'))
+            {
+                var f = e.Split(':');
+                if (f.Length < 2 || !long.TryParse(f[0], out long id)) continue;
+                Actor t = null; try { t = World.world.units.get(id); } catch { }
+                if (t == null || !t.isAlive()) continue;                       // ตายไปแล้ว → พ้นบัญชี
+                if (UnityEngine.Random.value >= 0.04f) { keep.Add(e); continue; }
+                var hunter = Jianghu.Members(f[1]).Where(a => a != null && a.isAlive() && Jianghu.Position(a) >= 2).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
+                if (hunter == null) { keep.Add(e); continue; }
+                var win = Jianghu.Duel(hunter, t, false);
+                if (win == hunter)
+                {
+                    Bio.AddKey(hunter, "ngd_sw_bio_purge", Jianghu.DisplayName(t));
+                    Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_purge"), Jianghu.DisplayName(hunter), N(f[1]), Jianghu.DisplayName(t)), hunter, NgdData.GetRank(t) >= 3);
+                    if (!NgdData.IsImmortal(t)) try { t.die(false, AttackType.Weapon, true, true); } catch { }
+                }
+                else
+                {
+                    Bio.AddKey(t, "ngd_sw_bio_purge_fail", Jianghu.DisplayName(hunter));
+                    Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_purge_fail"), Jianghu.DisplayName(hunter), N(f[1]), Jianghu.DisplayName(t)), t, false);
+                }
+            }
+            WorldData.SetString("sw_traitors", string.Join(";", keep));
         }
 
         // ---------------------------------------------------------------- hooks
