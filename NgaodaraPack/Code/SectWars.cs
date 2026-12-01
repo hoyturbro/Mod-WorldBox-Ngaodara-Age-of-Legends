@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NeoModLoader.General;
+using UnityEngine;
+
+namespace NgaodaraPack
+{
+    /// <summary>
+    /// สงครามสำนัก:
+    ///   ความแค้น (ธรรมะ ↔ อธรรม) สะสมจากการดวล/การตาย → ถึงเกณฑ์หรือดวงชง → ประกาศสงคราม
+    ///   ศึก 3–6 เดือน: ทุกเดือนยอดฝีมือสองฝ่ายปะทะกันหลายคู่ (แพ้อาจตาย) · คะแนนนำขาด = ชนะ · หมดเวลา = ฝ่ายคะแนนมากชนะ
+    ///   ผล: ฝ่ายชนะยึดสำนักใหญ่ (ฝ่ายแพ้ย้ายไปเมืองอื่น) · ปล้นคัมภีร์วิชาลับ · เจ้าสำนักฝ่ายแพ้เสียตำแหน่ง
+    /// ข้อมูลอยู่ใน WorldData (อยู่ในเซฟ)
+    /// </summary>
+    public static class SectWars
+    {
+        public class War { public string A, D; public int Months, ScoreA, ScoreD, Dead; }   // A = ฝ่ายบุก · D = ฝ่ายตั้งรับ
+        public const int TensionWar = 150;   // บาลานซ์ (sim3): สงครามไม่ถี่เกินไป
+
+        // ---------------------------------------------------------------- ข้อมูล
+        static string Key(string x, string y) => string.CompareOrdinal(x, y) < 0 ? x + "+" + y : y + "+" + x;
+        public static int Tension(string x, string y) => WorldData.GetInt("sw_t_" + Key(x, y));
+        public static void AddTension(string x, string y, int v)
+        {
+            if (string.IsNullOrEmpty(x) || string.IsNullOrEmpty(y) || x == y) return;
+            WorldData.SetInt("sw_t_" + Key(x, y), Mathf.Clamp(Tension(x, y) + v, 0, 200));
+        }
+
+        public static List<War> Wars()
+        {
+            var raw = WorldData.GetString("sw_wars");
+            var l = new List<War>();
+            if (string.IsNullOrEmpty(raw)) return l;
+            foreach (var line in raw.Split(';'))
+            {
+                var f = line.Split(',');
+                if (f.Length < 6) continue;
+                try { l.Add(new War { A = f[0], D = f[1], Months = int.Parse(f[2]), ScoreA = int.Parse(f[3]), ScoreD = int.Parse(f[4]), Dead = int.Parse(f[5]) }); } catch { }
+            }
+            return l;
+        }
+        static void Save(List<War> l) => WorldData.SetString("sw_wars", string.Join(";", l.Select(w => string.Join(",", w.A, w.D, w.Months, w.ScoreA, w.ScoreD, w.Dead))));
+        public static War WarOf(string sect) => Wars().FirstOrDefault(w => w.A == sect || w.D == sect);
+        public static bool AtWar(string sect) => WarOf(sect) != null;
+
+        static string N(string s) => Jianghu.SectName(s);
+
+        // ---------------------------------------------------------------- ประกาศ / สงบ
+        public static War Declare(string attacker, string defender, bool god = false)
+        {
+            if (attacker == defender || AtWar(attacker) || AtWar(defender)) return null;
+            if (Jianghu.HQ(defender) == null || Jianghu.Members(attacker).Count == 0) return null;
+            var w = new War { A = attacker, D = defender, Months = UnityEngine.Random.Range(3, 7) };
+            var l = Wars(); l.Add(w); Save(l);
+            AddTension(attacker, defender, -60);
+            Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_declare"), N(attacker), N(defender), Jianghu.HQ(defender)?.name ?? "-"), null, true);
+            return w;
+        }
+
+        public static void Peace(War w, bool god = true)
+        {
+            var l = Wars(); l.RemoveAll(x => x.A == w.A && x.D == w.D); Save(l);
+            Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_peace"), N(w.A), N(w.D)), null, true);
+        }
+
+        /// <summary>ประกาศสงครามสุ่ม (คู่ธรรมะ–อธรรมที่ความแค้นสูงสุด)</summary>
+        public static War DeclareRandom()
+        {
+            var good = Jianghu.Sects.Where(s => s.Align > 0 && !AtWar(s.Id) && Jianghu.HQ(s.Id) != null).ToList();
+            var bad = Jianghu.Sects.Where(s => s.Align < 0 && !AtWar(s.Id) && Jianghu.HQ(s.Id) != null).ToList();
+            var pairs = (from g in good from b in bad select (g, b)).OrderByDescending(p => Tension(p.g.Id, p.b.Id) + UnityEngine.Random.value * 30).ToList();
+            foreach (var (g, b) in pairs)
+            {
+                bool goodAttacks = UnityEngine.Random.value < 0.5f;
+                var w = goodAttacks ? Declare(g.Id, b.Id, true) : Declare(b.Id, g.Id, true);
+                if (w != null) return w;
+            }
+            return null;
+        }
+
+        // ---------------------------------------------------------------- รายเดือน
+        public static void MonthlyTick()
+        {
+            // ความแค้นค่อย ๆ ลด · ธรรมะ-อธรรมแค้นกันเองนิดหน่อยทุกเดือน
+            foreach (var g in Jianghu.Sects.Where(s => s.Align > 0))
+                foreach (var b in Jianghu.Sects.Where(s => s.Align < 0))
+                    AddTension(g.Id, b.Id, UnityEngine.Random.value < 0.25f ? 1 : 0);
+
+            var l = Wars();
+            foreach (var w in l.ToList()) Battle(w, l);
+            Save(l);
+
+            // เปิดศึกใหม่: ความแค้นถึงเกณฑ์ หรือโชคชะตา (1% ต่อเดือน)
+            if (l.Count < 2)
+            {
+                foreach (var g in Jianghu.Sects.Where(s => s.Align > 0))
+                    foreach (var b in Jianghu.Sects.Where(s => s.Align < 0))
+                        if (Tension(g.Id, b.Id) >= TensionWar && !AtWar(g.Id) && !AtWar(b.Id))
+                        { if (UnityEngine.Random.value < 0.5f) Declare(g.Id, b.Id); else Declare(b.Id, g.Id); return; }
+                if (UnityEngine.Random.value < 0.01f) DeclareRandom();
+            }
+        }
+
+        /// <summary>ศึก 1 เดือน: ยอดฝีมือ 2 ฝ่ายดวลกันหลายคู่</summary>
+        public static void Battle(War w, List<War> all)
+        {
+            var A = Fighters(w.A); var D = Fighters(w.D);
+            if (A.Count == 0 || D.Count == 0) { Finish(w, all, A.Count > 0); return; }
+            int rounds = Math.Min(4, Math.Min(A.Count, D.Count) + 1);
+            for (int i = 0; i < rounds; i++)
+            {
+                var x = A[UnityEngine.Random.Range(0, A.Count)]; var y = D[UnityEngine.Random.Range(0, D.Count)];
+                if (x == null || y == null || !x.isAlive() || !y.isAlive()) continue;
+                var win = Jianghu.Duel(x, y, false);
+                var lose = win == x ? y : x;
+                if (win == x) w.ScoreA += 1 + NgdData.GetRank(y) / 2; else w.ScoreD += 1 + NgdData.GetRank(x) / 2;
+                // สนามรบจริง: ผู้แพ้ที่เลือดเหลือน้อยมีโอกาสสิ้นใจ (ยกเว้นอมตะ)
+                int lr = NgdData.GetRank(lose);
+                float pDie = lr >= 5 ? 0.01f : lr >= 4 ? 0.03f : 0.06f;   // บาลานซ์ (sim3): ยอดฝีมือตายยาก ไม่งั้นไม่มีใครถึง S5★
+                if (!NgdData.IsImmortal(lose) && UnityEngine.Random.value < pDie)
+                {
+                    w.Dead++;
+                    Bio.AddKey(lose, "ngd_sw_bio_fell", N(Jianghu.GetSect(win)));
+                    Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_fell"), Jianghu.DisplayName(lose), N(Jianghu.GetSect(lose)), Jianghu.DisplayName(win)), win, NgdData.GetRank(lose) >= 4);
+                    try { lose.die(false, AttackType.Weapon, true, true); } catch { }
+                }
+                else Bio.AddKey(win, "ngd_sw_bio_won", Jianghu.DisplayName(lose), N(Jianghu.GetSect(lose)));
+            }
+            try { var hq = Jianghu.HQ(w.D); var t = hq?.getTile(false); if (t != null) Fx.Ultimate(D.FirstOrDefault() ?? A[0], "blood"); } catch { }
+            w.Months--;
+            int lead = w.ScoreA - w.ScoreD;
+            if (Math.Abs(lead) >= 8 || w.Months <= 0) Finish(w, all, lead > 0);
+        }
+
+        static List<Actor> Fighters(string sect) =>
+            Jianghu.Members(sect).Where(a => NgdData.GetRank(a) >= 1).OrderByDescending(NgdData.CombatPower).Take(8).ToList();
+
+        static void Finish(War w, List<War> all, bool attackerWins)
+        {
+            all.RemoveAll(x => x.A == w.A && x.D == w.D);
+            string win = attackerWins ? w.A : w.D, lose = attackerWins ? w.D : w.A;
+            var loseDef = Jianghu.GetSectDef(lose); var winDef = Jianghu.GetSectDef(win);
+            string plunder = null;
+            // ปล้นคัมภีร์วิชาลับของฝ่ายแพ้ให้เจ้าสำนักฝ่ายชนะ
+            if (long.TryParse(WorldData.GetString("sect_leader_" + win), out long lid))
+            {
+                Actor lead = null; try { lead = World.world.units.get(lid); } catch { }
+                if (lead != null && lead.isAlive() && loseDef != null && Jianghu.Learn(lead, loseDef.Manuals[1])) plunder = loseDef.Manuals[1];
+            }
+            // ฝ่ายบุกชนะ: ยึดสำนักใหญ่ ฝ่ายแพ้ต้องย้าย
+            if (attackerWins)
+            {
+                var hq = Jianghu.HQ(lose);
+                if (hq != null)
+                {
+                    WorldData.SetString("sect_hq_" + win, hq.getID().ToString());
+                    WorldData.SetString("sect_hq_" + lose, "");   // สำนักแพ้จะตั้งสำนักใหญ่ใหม่ในเดือนถัดไป
+                }
+            }
+            // เจ้าสำนักฝ่ายแพ้เสียตำแหน่ง
+            WorldData.SetString("sect_leader_" + lose, "");
+            Jianghu.RefreshHQMap();
+            WorldData.SetInt("sw_wins_" + win, WorldData.GetInt("sw_wins_" + win) + 1);
+            Jianghu.Event(string.Format(LM.Get(attackerWins ? "ngd_sw_ev_win_siege" : "ngd_sw_ev_win_defend"), N(win), N(lose), w.ScoreA + " : " + w.ScoreD, w.Dead)
+                          + (plunder != null ? " " + string.Format(LM.Get("ngd_sw_ev_plunder"), Jianghu.ManualName(plunder)) : ""), null, true);
+        }
+
+        // ---------------------------------------------------------------- hooks
+        /// <summary>ดวลข้ามฝ่ายเพิ่มความแค้น</summary>
+        public static void OnDuel(Actor win, Actor lose)
+        {
+            var a = Jianghu.GetSectDef(Jianghu.GetSect(win)); var b = Jianghu.GetSectDef(Jianghu.GetSect(lose));
+            if (a != null && b != null && a.Align * b.Align < 0) AddTension(a.Id, b.Id, 6);
+        }
+    }
+}

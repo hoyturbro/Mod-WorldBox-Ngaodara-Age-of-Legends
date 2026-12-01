@@ -286,7 +286,9 @@ namespace NgaodaraPack
             var hl = br.GetComponent<HorizontalLayoutGroup>(); hl.childAlignment = TextAnchor.MiddleCenter;
             foreach (var (key, act, tone) in new (string, Action, Tone)[] {
                 ("ngd_jh_btn_tourney", () => { var c = Jianghu.Tournament(true); EditorTabs.Toast(c != null ? "★ " + c.getName() : LM.Get("ngd_jh_no_fighters")); }, Tone.Gold),
-                ("ngd_jh_btn_rand_duel", () => { var l = Jianghu.MartialArtists().OrderBy(_ => UnityEngine.Random.value).Take(2).ToList(); if (l.Count == 2) Jianghu.Duel(l[0], l[1]); }, Tone.Red) })
+                ("ngd_jh_btn_rand_duel", () => { var l = Jianghu.MartialArtists().OrderBy(_ => UnityEngine.Random.value).Take(2).ToList(); if (l.Count == 2) Jianghu.Duel(l[0], l[1]); }, Tone.Red),
+                ("ngd_sw_btn_declare", () => { var w = SectWars.DeclareRandom(); if (w == null) EditorTabs.Toast(LM.Get("ngd_sw_no_pair")); }, Tone.Purple),
+                ("ngd_sw_btn_peace", () => { foreach (var w in SectWars.Wars()) SectWars.Peace(w); }, Tone.Green) })
             {
                 var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, br);
                 var k = key; var ac = act;
@@ -309,6 +311,23 @@ namespace NgaodaraPack
             if (top.Count == 0) T(_list, 8).text = "<color=#aaaaaa>" + LM.Get("ngd_jh_empty") + "</color>";
             for (int i = 0; i < top.Count; i++) HeroCard(i + 1, top[i]);
 
+            // ---- สงครามสำนัก
+            Header("ngd_sw_title");
+            var wars = SectWars.Wars();
+            if (wars.Count == 0) T(_list, 8).text = "<color=#aaaaaa>" + LM.Get("ngd_sw_none") + "</color>";
+            foreach (var w in wars)
+            {
+                var a = Jianghu.GetSectDef(w.A); var d = Jianghu.GetSectDef(w.D);
+                var card = Card(52, "ui_card", new Color(1f, 0.35f, 0.35f, 0.45f), null);
+                Pic(card, EditorTabs.Icon("sect_war"), 26);
+                var t = T(card, 8, 140);
+                t.text = "<b><color=" + a.Color + ">" + Jianghu.SectName(w.A) + "</color></b> vs <b><color=" + d.Color + ">" + Jianghu.SectName(w.D) + "</color></b>\n"
+                    + "<color=#c2c4b2>" + LM.Get("ngd_sw_siege") + ":</color> " + (Jianghu.HQ(w.D)?.name ?? "-") + "\n"
+                    + "<color=#c2c4b2>" + LM.Get("ngd_sw_score") + ":</color> <color=#ffd76a>" + w.ScoreA + " : " + w.ScoreD + "</color>\n"
+                    + "<color=#c2c4b2>" + LM.Get("ngd_sw_left") + ":</color> " + string.Format(LM.Get("ngd_q_months"), w.Months) + "   <color=#ff8a8a>" + string.Format(LM.Get("ngd_sw_dead"), w.Dead) + "</color>";
+                NgdUi.FitCard(card, t, 52);
+            }
+
             // ---- สำนักทั้ง 9
             Header("ngd_jh_sects");
             foreach (var s in Jianghu.Sects.OrderByDescending(x => x.Align))
@@ -327,7 +346,9 @@ namespace NgaodaraPack
                     + "<color=" + Jianghu.AlignColor(s.Align) + ">" + Jianghu.AlignName(s.Align) + "</color>\n"
                     + "<color=#c2c4b2>" + LM.Get("ngd_jh_hq") + ":</color> " + (hq != null ? hq.name : "-") + "\n"
                     + "<color=#c2c4b2>" + LM.Get("ngd_jh_members") + ":</color> " + mem.Count + "\n"
-                    + "<color=#c2c4b2>" + LM.Get("ngd_jh_pos_3") + ":</color> " + (lead != null ? Jianghu.DisplayName(lead) : "-");
+                    + "<color=#c2c4b2>" + LM.Get("ngd_jh_pos_3") + ":</color> " + (lead != null ? Jianghu.DisplayName(lead) : "-")
+                    + (SectWars.WarOf(s.Id) is SectWars.War sw ? "\n<color=#ff6a6a>✦ " + string.Format(LM.Get("ngd_sw_at_war"), Jianghu.SectName(sw.A == s.Id ? sw.D : sw.A)) + "</color>" : "")
+                    + "\n<color=#c2c4b2>" + LM.Get("ngd_sw_wins") + ":</color> " + WorldData.GetInt("sw_wins_" + s.Id);
                 NgdUi.FitCard(card, t, 58);
             }
 

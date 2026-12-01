@@ -475,9 +475,40 @@ namespace NgaodaraPack
                 Jianghu.Learn(A, "void_sword");
                 Check("jh.manual_skill_available", () => SkillTree.Available(A).Any(x => x.Id == "man_void_sword") && SkillTree.Name(Jianghu.SkillOf(Jianghu.GetManual("void_sword"))).Length > 0);
                 Check("jh.legendary_unique", () => Jianghu.FreeLegendary() != "void_sword");
+                // โลกสุ่มอาจมีจอมยุทธมีแรงค์ไม่ถึง 2 คน → เติมเองให้แข่งได้เสมอ
+                foreach (var u in new[] { A, B }.Concat(civs.Where(x => x != A && x != B && x.isAdult()).Take(2)))
+                {
+                    if (u == null || !u.isAlive()) continue;
+                    if (NgdData.GetRank(u) < 1) NgdData.SetRank(u, 1);
+                    if (Jianghu.GetSect(u) == "") Jianghu.Join(u, jsect);
+                }
                 var champ = Jianghu.Tournament(true);
                 Check("jh.tournament", () => { W("  champion " + (champ != null ? champ.getName() + " " + Jianghu.JTitle(champ) : "-")); return champ != null && Jianghu.Champion() == champ && Jianghu.JTitle(champ).Length > 0; });
                 Check("jh.log", () => Jianghu.Log().Count > 0);
+                // สงครามสำนัก: เติมศิษย์ให้ 2 ฝ่าย แล้วรบจนจบ
+                {
+                    var good = Jianghu.Sects.First(x => x.Align > 0 && Jianghu.HQ(x.Id) != null);
+                    var bad = Jianghu.Sects.FirstOrDefault(x => x.Align < 0 && Jianghu.HQ(x.Id) != null);
+                    if (bad != null)
+                    {
+                        foreach (var u in Civs().Where(u => NgdData.GetRank(u) >= 1 && Jianghu.GetSect(u) == "").Take(6).Select((u, i) => (u, i)))
+                            Jianghu.Join(u.u, u.i % 2 == 0 ? good : bad);
+                        foreach (var w0 in SectWars.Wars()) SectWars.Peace(w0);
+                        var war = SectWars.Declare(bad.Id, good.Id, true);
+                        Check("sw.declare", () => war != null && SectWars.AtWar(good.Id) && SectWars.AtWar(bad.Id));
+                        string hqBefore = Jianghu.HQ(good.Id)?.name;
+                        for (int k = 0; k < 8 && SectWars.AtWar(good.Id); k++)
+                        {
+                            var all = SectWars.Wars(); var cur = all.FirstOrDefault(x => x.A == bad.Id);
+                            if (cur == null) break;
+                            SectWars.Battle(cur, all);
+                            WorldData.SetString("sw_wars", ""); foreach (var x in all) { }   // Battle อัปเดตรายการ all เอง
+                            var keep = all; WorldData.SetString("sw_wars", string.Join(";", keep.Select(x => string.Join(",", x.A, x.D, x.Months, x.ScoreA, x.ScoreD, x.Dead))));
+                        }
+                        W("  war result: atWar=" + SectWars.AtWar(good.Id) + " hq " + hqBefore + " -> " + (Jianghu.HQ(good.Id)?.name ?? "moved") + " | wins " + WorldData.GetInt("sw_wins_" + good.Id) + "/" + WorldData.GetInt("sw_wins_" + bad.Id));
+                        Check("sw.finishes", () => !SectWars.AtWar(good.Id) && WorldData.GetInt("sw_wins_" + good.Id) + WorldData.GetInt("sw_wins_" + bad.Id) > 0);
+                    }
+                }
                 Jianghu.GiveTitle(A, true);
                 Check("jh.title", () => { W("  title " + Jianghu.JTitle(A)); return Jianghu.JTitle(A).Length > 0; });
             }

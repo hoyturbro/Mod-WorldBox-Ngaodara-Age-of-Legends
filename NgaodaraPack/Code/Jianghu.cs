@@ -354,9 +354,10 @@ namespace NgaodaraPack
                 {
                     int pos = Position(a);
                     bool atHQ = a.getCity() != null && a.getCity() == HQ(s.Id);
-                    int gain = 1 + (pos >= 1 ? 1 : 0) + (pos >= 3 ? 2 : 0) + (Secluded(a) ? 4 : 0) + (atHQ ? 1 : 0);
+                    bool secl = Secluded(a);   // บาลานซ์ (sim3): ~1–4 ปีต่อปีจริง · เก็บตัวฝึกได้ไวกว่ามาก
+                    int gain = 1 + (pos >= 1 ? 1 : 0) + (pos >= 3 ? 1 : 0) + (atHQ ? 1 : 0) + (secl ? 2 : 0);
                     if (atHQ && NgdData.GetRank(a) >= 0) Progression.AddExp(a, 2 + pos);   // ฝึกที่หอสำนัก
-                    if (UnityEngine.Random.value < 0.5f) AddQi(a, gain);
+                    if (UnityEngine.Random.value < (secl ? 0.5f : 1f / 6f)) AddQi(a, gain);
                     if (pos >= 1 && !Knows(a, s.Manuals[1]) && UnityEngine.Random.value < 0.08f)
                     {
                         Learn(a, s.Manuals[1]);
@@ -403,6 +404,7 @@ namespace NgaodaraPack
             int m = WorldData.GetInt("jh_month") + 1;
             WorldData.SetInt("jh_month", m);
             if (m % 60 == 0) Tournament();
+            try { SectWars.MonthlyTick(); } catch (Exception e) { NgdMod.LogOnce("sect wars: " + e.Message); }
         }
 
         public static void Deviation(Actor a)
@@ -434,6 +436,7 @@ namespace NgaodaraPack
             AddQi(lose, -Math.Max(0, Qi(lose) / 20));
             AddQi(win, 3);
             win.data.renown += 5;
+            try { SectWars.OnDuel(win, lose); } catch { }
             try { Fx.Slash(win, lose, "phys", 0); Fx.Impact(lose, "phys", 1.2f); } catch { }
             if (record) Event(string.Format(LM.Get("ngd_jh_ev_duel"), DisplayName(win), SectName(GetSect(win)), DisplayName(lose), SectName(GetSect(lose))), win,
                               NgdData.GetRank(win) >= 4);
@@ -499,6 +502,7 @@ namespace NgaodaraPack
         public static bool Enabled = true;
         readonly System.Collections.Generic.List<UnityEngine.SpriteRenderer> _pool = new System.Collections.Generic.List<UnityEngine.SpriteRenderer>();
         float _scan;
+        UnityEngine.Sprite _war;
         readonly System.Collections.Generic.List<(City c, UnityEngine.Sprite s)> _hq = new System.Collections.Generic.List<(City, UnityEngine.Sprite)>();
 
         void LateUpdate()
@@ -511,6 +515,7 @@ namespace NgaodaraPack
                 if (_scan <= 0)
                 {
                     _scan = 2f; _hq.Clear();
+                    if (_war == null) { _war = EditorTabs.Icon("war_marker"); if (_war != null && _war.texture != null) _war.texture.filterMode = UnityEngine.FilterMode.Point; }
                     foreach (var s in Jianghu.Sects)
                     {
                         var c = Jianghu.HQ(s.Id); if (c == null) continue;
@@ -539,6 +544,25 @@ namespace NgaodaraPack
                     sr.transform.position = new UnityEngine.Vector3(t.posV3.x + size * 0.9f, t.posV3.y + size * 1.2f, 0f);
                     sr.color = new UnityEngine.Color(1f, 1f, 1f, 0.92f);
                     if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);
+                    // ศึกที่สำนักใหญ่: ดาบไขว้ข้างตรา
+                    string sid = Jianghu.HQSectOf(c.getID());
+                    if (sid != null && SectWars.AtWar(sid) && _war != null)
+                    {
+                        while (_pool.Count <= n)
+                        {
+                            var go2 = new UnityEngine.GameObject("ngd_sect_marker"); go2.transform.SetParent(transform, false);
+                            var r2 = go2.AddComponent<UnityEngine.SpriteRenderer>(); r2.sortingOrder = 31901;
+                            int id2 = UnityEngine.SortingLayer.NameToID("EffectsTop"); if (UnityEngine.SortingLayer.IsValid(id2)) r2.sortingLayerID = id2;
+                            _pool.Add(r2);
+                        }
+                        var wr = _pool[n++];
+                        wr.sprite = _war;
+                        float ws = size * 0.7f / UnityEngine.Mathf.Max(0.01f, _war.bounds.size.x);
+                        wr.transform.localScale = new UnityEngine.Vector3(ws, ws, 1f);
+                        wr.transform.position = new UnityEngine.Vector3(t.posV3.x + size * 1.7f, t.posV3.y + size * 1.6f, 0f);
+                        wr.color = UnityEngine.Color.white;
+                        if (!wr.gameObject.activeSelf) wr.gameObject.SetActive(true);
+                    }
                 }
                 Hide(n);
             }

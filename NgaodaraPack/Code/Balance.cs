@@ -33,7 +33,7 @@ namespace NgaodaraPack
 
         // ================= EXP / ดาว =================
         /// <summary>EXP ต่อดาวที่ดาว 1 ของแต่ละแรงค์ (ดาว 12 = ×2) · ตั้งแต่ S กระโดดแรง ต้องฝึกเป็นร้อยปี</summary>
-        public static readonly int[] ExpPerStar = { 70, 150, 300, 600, 1200, 65000, 160000, 600000, 2400000, 9000000, 36000000 };
+        public static readonly int[] ExpPerStar = { 70, 150, 300, 600, 1200, 110000, 160000, 600000, 2400000, 9000000, 36000000 };
         public static int ExpToNext(int pl)
         {
             if (pl <= 0) return ExpPerStar[0];
