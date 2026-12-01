@@ -56,7 +56,7 @@ namespace NgaodaraPack
         // ---------- อ้างอิง UI ----------
         static Text _statsHeader, _armoryHeader, _divineHeader, _applyLabel;
         static Text _lnHp, _lnCp, _lnLv, _lnPts, _lnAge, _lnLvBonus, _lnUnsaved;
-        static Text _lnWeapon, _lnSet, _lnDivHp, _lnDivExp, _divTags;
+        static Text _lnWeapon, _lnSet, _lnDivHp, _lnDivExp, _divTags, _petInfo;
         static Image _badge;
         static readonly TextInput[] _inputs = new TextInput[7];
         static readonly TextInput[] _infoInputs = new TextInput[10];
@@ -421,6 +421,20 @@ namespace NgaodaraPack
             Labeled(r5, "star16", "ngd_btn_awaken", () => Progression.Awaken(_target));
             NgdUi.Paint(Labeled(r5, "minus", "ngd_btn_unrank", () => NgdData.SetRank(_target, -1)), Tone.Dark);
 
+            // ---- สัตว์คู่ใจ / ภูตอัญเชิญ
+            Section(p, "ngd_sec_companion");
+            var gp = NgdUi.Group(p);
+            _petInfo = Txt(gp, W, 12, 8, TextAnchor.UpperLeft);
+            var rp1 = Row(gp, 24);
+            Labeled(rp1, "pet_wolf", "ngd_btn_pet_wolf", () => Companions.Summon(_target, Companions.GetKind("wolf"), true));
+            Labeled(rp1, "pet_bear", "ngd_btn_pet_bear", () => Companions.Summon(_target, Companions.GetKind("bear"), true));
+            var rp2 = Row(gp, 24);
+            Labeled(rp2, "pet_spirit", "ngd_btn_pet_spirit", () => Companions.Summon(_target, Companions.GetKind("spirit"), true));
+            Labeled(rp2, "pet_skeleton", "ngd_btn_pet_skeleton", () => Companions.Summon(_target, Companions.GetKind("skeleton"), true));
+            var rp3 = Row(gp, 24);
+            NgdUi.Paint(Labeled(rp3, "pet_dragon", "ngd_btn_pet_dragon", () => Companions.Summon(_target, Companions.GetKind("dragon"), true)), Tone.Gold);
+            NgdUi.Paint(Labeled(rp3, "pet_dismiss", "ngd_btn_pet_dismiss", () => Companions.ReleaseAll(_target)), Tone.Dark);
+
             Section(p, "ngd_sec_danger");
             var g3 = NgdUi.Group(p);
             var r6 = Row(g3, 24);
@@ -784,6 +798,17 @@ namespace NgaodaraPack
                 string tt = string.Join("\n", tags);
                 if (_divTags.text != tt) { _divTags.text = tt; NgdUi.FitText(_divTags, 0); }
                 _divTags.gameObject.SetActive(tags.Count > 0);
+            }
+            if (_petInfo != null)
+            {
+                var pets = Companions.PetsOf(a);
+                var own = Companions.OwnerOf(a);
+                string pt;
+                if (own != null) pt = string.Format(LM.Get("ngd_pet_is_pet"), own.getName());
+                else if (pets.Count == 0) pt = "<color=#aaaaaa>" + LM.Get("ngd_pet_none") + "</color>"
+                    + (Companions.NaturalKind(a) != null ? "\n" + string.Format(LM.Get("ngd_pet_natural"), LM.Get("ngd_pet_" + Companions.NaturalKind(a).Id)) : "");
+                else pt = string.Join("\n", pets.Select(x => "• " + x.getName() + "  <color=#aaaaaa>" + Num.Short(x.getHealth()) + "/" + Num.Short(x.getMaxHealth()) + "</color>"));
+                if (_petInfo.text != pt) { _petInfo.text = pt; NgdUi.FitText(_petInfo, 0); }
             }
         }
 

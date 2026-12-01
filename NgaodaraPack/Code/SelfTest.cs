@@ -481,6 +481,26 @@ namespace NgaodaraPack
                 Jianghu.GiveTitle(A, true);
                 Check("jh.title", () => { W("  title " + Jianghu.JTitle(A)); return Jianghu.JTitle(A).Length > 0; });
             }
+            // ---------- สัตว์คู่ใจ ----------
+            {
+                NgdData.SetClass(A, "beast_tamer"); NgdData.SetRank(A, 4);
+                var made = Companions.Summon(A, Companions.NaturalKind(A));
+                var pet = made.FirstOrDefault();
+                Check("pet.summon_natural", () => { W("  pet " + (pet != null ? pet.asset.id + " '" + pet.getName() + "' rank " + NgdData.GetRank(pet) : "none")); return pet != null && pet.asset.id == "bear" && Companions.OwnerOf(pet) == A; });
+                if (pet != null)
+                {
+                    W("  pet owner cached=" + (Companions.CachedOwner(pet) != null) + " friendly=" + Companions.Friendly(pet, A) + " canAtk=" + pet.canAttackTarget(A, true, false));
+                    Check("pet.not_foe_of_owner", () => !pet.canAttackTarget(A, true, false) && !A.canAttackTarget(pet, true, false) && Companions.Friendly(pet, A));
+                    var ally = World.world.units.FirstOrDefault(u => u != null && u.isAlive() && u != A && u.kingdom == A.kingdom);
+                    if (ally != null) Check("pet.not_foe_of_allies", () => !pet.canAttackTarget(ally, true, false) && !ally.canAttackTarget(pet, true, false));
+                    var foe = World.world.units.FirstOrDefault(u => u != null && u.isAlive() && u.kingdom != null && A.kingdom != null && A.kingdom.isEnemy(u.kingdom));
+                    if (foe != null) Check("pet.foe_of_enemies", () => !Companions.Friendly(pet, foe));
+                    Companions.Summon(A, Companions.GetKind("skeleton"));
+                    Check("pet.switch_kind", () => { var l = Companions.PetsOf(A); W("  pets now " + string.Join(",", l.Select(x => x.asset.id))); return l.Count == 2 && l.All(x => Companions.KindOf(x) == "skeleton"); });
+                    Companions.ReleaseAll(A);
+                    Check("pet.release", () => Companions.PetsOf(A).Count == 0);
+                }
+            }
             Check("forge.no_forge_blocks", () =>
             {
                 var c2 = World.world.cities.FirstOrDefault(x => x != null && x.isAlive() && !Forge.HasForge(x));
@@ -868,7 +888,7 @@ namespace NgaodaraPack
                 Check("ui.level_up_game", () => { W($"  level {lv0} -> {A.data.level}  rank={NgdData.GetRank(A)}"); return A.data.level == lv0 + 1; });
                 yield return new WaitForSecondsRealtime(0.5f);
                 yield return Shot("07_tab_divine_immortal");
-                foreach (var b in divRoot.GetComponentsInChildren<Button>(true).Where(x => !x.name.Contains("kill") && !x.name.Contains("unrank")).ToList())
+                foreach (var b in divRoot.GetComponentsInChildren<Button>(true).Where(x => !x.name.Contains("kill") && !x.name.Contains("unrank") && !x.name.Contains("pet_dragon")).ToList())
                 {
                     var bb = b;
                     Check("ui.divine " + bb.name, () => { bb.onClick.Invoke(); return A.isAlive(); });

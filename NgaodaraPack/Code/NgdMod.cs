@@ -33,6 +33,7 @@ namespace NgaodaraPack
                 go.AddComponent<NgdTicker>();
                 go.AddComponent<RankBadges>();
                 go.AddComponent<SectMarkers>();
+                go.AddComponent<CompanionFollow>();
                 go.AddComponent<FxPlayer>();
                 go.AddComponent<DamageNumbers>();
                 if (System.IO.File.Exists(SelfTest.FlagPath)) { go.AddComponent<SelfTest>(); LogInfo("SELFTEST enabled"); }
