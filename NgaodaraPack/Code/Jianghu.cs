@@ -90,6 +90,7 @@ namespace NgaodaraPack
         public static void SetQi(Actor a, int v) { a.data.set("ngd_qi", Math.Max(0, Math.Min(QiMax, v))); a.setStatsDirty(); }
         public static void AddQi(Actor a, int v) => SetQi(a, Qi(a) + v);
         public const int QiMax = 9999;
+        public static bool Deposed(Actor a) { a.data.get("ngd_deposed", out int v, 0); return v > 0; }
         public static bool Secluded(Actor a) { a.data.get("ngd_seclude", out int v, 0); return v > 0; }
 
         public static List<string> Known(Actor a)
@@ -341,8 +342,12 @@ namespace NgaodaraPack
             {
                 var mem = bySect[s.Id];
                 if (mem.Count == 0) continue;
-                var lead = mem.OrderByDescending(NgdData.CombatPower).First();
+                // เจ้าสำนักที่ถูกปลดเพราะแพ้สงครามหมดสิทธิ์ 2 ปี (ไม่งั้นได้คืนเดือนถัดไปและประกาศซ้ำ)
+                var lead = (mem.Any(m => !Deposed(m)) ? mem.Where(m => !Deposed(m)) : mem).OrderByDescending(NgdData.CombatPower).First();
                 string old = WorldData.GetString("sect_leader_" + s.Id);
+                // เจ้าสำนักเดิมยังอยู่: ผู้ท้าชิงต้องแรงกว่าเกิน 25% ถึงจะแย่งตำแหน่ง (กันสลับไปมาทุกเดือน)
+                var cur = long.TryParse(old, out long oid) ? mem.FirstOrDefault(m => m.getID() == oid) : null;
+                if (cur != null && NgdData.CombatPower(lead) < NgdData.CombatPower(cur) * 1.25f) lead = cur;
                 if (old != lead.getID().ToString())
                 {
                     WorldData.SetString("sect_leader_" + s.Id, lead.getID().ToString());
@@ -352,6 +357,7 @@ namespace NgaodaraPack
                 }
                 foreach (var a in mem)
                 {
+                    a.data.get("ngd_deposed", out int dp, 0); if (dp > 0) a.data.set("ngd_deposed", dp - 1);
                     int pos = Position(a);
                     bool atHQ = a.getCity() != null && a.getCity() == HQ(s.Id);
                     bool secl = Secluded(a);   // บาลานซ์ (sim3): ~1–4 ปีต่อปีจริง · เก็บตัวฝึกได้ไวกว่ามาก

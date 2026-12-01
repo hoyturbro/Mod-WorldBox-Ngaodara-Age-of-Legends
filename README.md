@@ -6,6 +6,20 @@ Fully playable in **Thai** and **English**.
 
 ![City through the eras](docs/city_eras.png)
 
+## What's new in v0.7.0
+- **Sect Wars**
+  - Righteous and unorthodox sects build up grudges through duels and rivalry, and eventually go to war.
+  - A war lasts 3–6 months of duels between their best fighters.
+  - The winner plunders the loser's secret manual. A winning attacker also seizes the enemy headquarters, and the losing sect master is deposed.
+- **Balance pass:** tuned with a 1,000-year simulation (`balance_sim3.py`).
+  - Rank S takes about 100 years and S5★ about 500 years.
+  - Inner energy grows more slowly.
+  - Elite fighters rarely die in battle.
+- **Fixes**
+  - Sect masters no longer flip back and forth every month.
+  - Poor cities no longer loop through bank loans and defaults.
+  - The Martial World window buttons now fit the window.
+
 ## What's new in v0.6.0
 - **Martial World (ยุทธภพ)**
   - 9 sects across righteous, neutral and unorthodox alignments, each with its own headquarters hall.

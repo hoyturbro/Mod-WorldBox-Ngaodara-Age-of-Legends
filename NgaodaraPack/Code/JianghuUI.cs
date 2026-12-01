@@ -282,17 +282,21 @@ namespace NgaodaraPack
             for (int i = _list.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_list.GetChild(i).gameObject);
 
             // ---- ปุ่มเทพ
-            var br = Card(26, "ui_card", new Color(1, 1, 1, 0), null);
-            var hl = br.GetComponent<HorizontalLayoutGroup>(); hl.childAlignment = TextAnchor.MiddleCenter;
+            RectTransform br = null; int bi = 0;
             foreach (var (key, act, tone) in new (string, Action, Tone)[] {
                 ("ngd_jh_btn_tourney", () => { var c = Jianghu.Tournament(true); EditorTabs.Toast(c != null ? "★ " + c.getName() : LM.Get("ngd_jh_no_fighters")); }, Tone.Gold),
                 ("ngd_jh_btn_rand_duel", () => { var l = Jianghu.MartialArtists().OrderBy(_ => UnityEngine.Random.value).Take(2).ToList(); if (l.Count == 2) Jianghu.Duel(l[0], l[1]); }, Tone.Red),
                 ("ngd_sw_btn_declare", () => { var w = SectWars.DeclareRandom(); if (w == null) EditorTabs.Toast(LM.Get("ngd_sw_no_pair")); }, Tone.Purple),
                 ("ngd_sw_btn_peace", () => { foreach (var w in SectWars.Wars()) SectWars.Peace(w); }, Tone.Green) })
             {
+                if (bi++ % 2 == 0)
+                {   // 2 ปุ่มต่อแถว (4 ปุ่มแถวเดียวล้นกรอบหน้าต่าง)
+                    br = Card(24, "ui_card", new Color(1, 1, 1, 0), null).GetComponent<RectTransform>();
+                    br.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                }
                 var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, br);
                 var k = key; var ac = act;
-                b.Setup(() => { try { ac(); } catch (Exception e) { NgdMod.LogOnce("jh window: " + e.Message); } OpenWindow(); }, null, LM.Get(k), new Vector2(82, 20));
+                b.Setup(() => { try { ac(); } catch (Exception e) { NgdMod.LogOnce("jh window: " + e.Message); } OpenWindow(); }, null, LM.Get(k), new Vector2(104, 20));
                 NgdUi.StyleLabel(b.Text, 8);
                 NgdUi.Paint(b, tone);
                 b.TipButton.SetTextTooltip(() => LM.Get(k), () => EditorTabs.Desc(k), true);

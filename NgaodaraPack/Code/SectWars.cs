@@ -85,7 +85,10 @@ namespace NgaodaraPack
             // ความแค้นค่อย ๆ ลด · ธรรมะ-อธรรมแค้นกันเองนิดหน่อยทุกเดือน
             foreach (var g in Jianghu.Sects.Where(s => s.Align > 0))
                 foreach (var b in Jianghu.Sects.Where(s => s.Align < 0))
-                    AddTension(g.Id, b.Id, UnityEngine.Random.value < 0.25f ? 1 : 0);
+                {
+                    float r = UnityEngine.Random.value;
+                    AddTension(g.Id, b.Id, r < 0.25f ? 1 : r > 0.93f ? -1 : 0);   // ขึ้นช้า ๆ และจางลงบ้างถ้าไม่มีเรื่อง
+                }
 
             var l = Wars();
             foreach (var w in l.ToList()) Battle(w, l);
@@ -108,6 +111,7 @@ namespace NgaodaraPack
             var A = Fighters(w.A); var D = Fighters(w.D);
             if (A.Count == 0 || D.Count == 0) { Finish(w, all, A.Count > 0); return; }
             int rounds = Math.Min(4, Math.Min(A.Count, D.Count) + 1);
+            int dead0 = w.Dead;
             for (int i = 0; i < rounds; i++)
             {
                 var x = A[UnityEngine.Random.Range(0, A.Count)]; var y = D[UnityEngine.Random.Range(0, D.Count)];
@@ -127,7 +131,8 @@ namespace NgaodaraPack
                 }
                 else Bio.AddKey(win, "ngd_sw_bio_won", Jianghu.DisplayName(lose), N(Jianghu.GetSect(lose)));
             }
-            try { var hq = Jianghu.HQ(w.D); var t = hq?.getTile(false); if (t != null) Fx.Ultimate(D.FirstOrDefault() ?? A[0], "blood"); } catch { }
+            // เอฟเฟกต์เฉพาะเดือนที่มีผู้สิ้นชีพ (ไม่รกจอทุกเดือน)
+            if (w.Dead > dead0) try { var f = D.FirstOrDefault(x => x != null && x.isAlive()) ?? A.FirstOrDefault(x => x != null && x.isAlive()); if (f != null) Fx.Ultimate(f, "blood"); } catch { }
             w.Months--;
             int lead = w.ScoreA - w.ScoreD;
             if (Math.Abs(lead) >= 8 || w.Months <= 0) Finish(w, all, lead > 0);
@@ -159,6 +164,8 @@ namespace NgaodaraPack
                 }
             }
             // เจ้าสำนักฝ่ายแพ้เสียตำแหน่ง
+            if (long.TryParse(WorldData.GetString("sect_leader_" + lose), out long oldId))
+                try { World.world.units.get(oldId)?.data.set("ngd_deposed", 24); } catch { }
             WorldData.SetString("sect_leader_" + lose, "");
             Jianghu.RefreshHQMap();
             WorldData.SetInt("sw_wins_" + win, WorldData.GetInt("sw_wins_" + win) + 1);

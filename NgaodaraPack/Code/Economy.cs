@@ -99,7 +99,7 @@ namespace NgaodaraPack
                 }
                 Safe("taxes", () => { foreach (var c in cities) Taxes(c); });
                 Safe("bank", () => { foreach (var c in cities) if (HasBank(c)) Bank(c); });
-                foreach (var c in cities) { int cr = Get(c, "crisis"); if (cr > 0) Set(c, "crisis", cr - 1); }
+                foreach (var c in cities) { int cr = Get(c, "crisis"); if (cr > 0) Set(c, "crisis", cr - 1); int cd = Get(c, "loan_cd"); if (cd > 0) Set(c, "loan_cd", cd - 1); }
                 Safe("eras", Eras.MonthlyTick);
                 Safe("rifts", Rifts.MonthlyTick);
                 Safe("cult", () => Cult.MonthlyTick(cities));
@@ -312,7 +312,7 @@ namespace NgaodaraPack
             }
 
             // ปล่อยกู้ให้เมืองที่ทองไม่พอ
-            if (Gold(c) < 20 && reserve > 60 && Get(c, "crisis") == 0 && debt == 0)
+            if (Gold(c) < 20 && reserve > 60 && Get(c, "crisis") == 0 && Get(c, "loan_cd") == 0 && debt == 0)
             {
                 int loan = Math.Min(reserve / 2, 150);
                 GiveGold(c, loan);
@@ -325,7 +325,7 @@ namespace NgaodaraPack
                 int paid = TakeGold(c, Math.Min(due, Math.Max(1, Gold(c) * 3 / 10)));
                 reserve += paid;
                 debt = Math.Max(0, debt - Mathf.FloorToInt(paid / 1.2f));
-                int late = paid < due / 3 ? Get(c, "debt_late") + 1 : 0;
+                int late = paid < due / 3 && Gold(c) < due ? Get(c, "debt_late") + 1 : 0;   // นับค้างเฉพาะตอนไม่มีเงินจริง
                 Set(c, "debt_late", late);
                 if (late >= 6)
                 {   // ค้างชำระ 6 เดือนติด: วิกฤตการเงิน
@@ -333,6 +333,7 @@ namespace NgaodaraPack
                     reserve = Math.Max(0, reserve - debt / 2);
                     debt = 0;
                     Set(c, "crisis", 12);
+                    Set(c, "loan_cd", 36);   // ผิดนัดแล้วธนาคารไม่ให้กู้อีก 3 ปี
                     GuildSystem.Announce(string.Format(NeoModLoader.General.LM.Get("ngd_news_crisis"), c.name));
                 }
             }
