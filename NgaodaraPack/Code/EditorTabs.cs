@@ -115,12 +115,13 @@ namespace NgaodaraPack
                       ?? cont.GetComponentsInChildren<WindowMetaTab>(true).FirstOrDefault();
             var content = w.transform.Find("Background/Scroll View/Viewport/Content");
             if (tpl == null || content == null) { NgdMod.LogOnce("editor: template/content missing"); return; }
-            CityTabs.TwoColumns(cont, 4);   // แท็บเกินความสูงหน้าต่าง → แถวที่ 2 ด้านนอก
+            CityTabs.TwoColumns(cont, 5);   // แท็บเกินความสูงหน้าต่าง → แถวที่ 2 ด้านนอก
             MakeTab(cont, tpl, content, TabStats, "tab_stats", BuildStats);
             AttachToVanillaTab(cont, content, "Equipment", TabArmory, BuildArmory);
             MakeTab(cont, tpl, content, TabDivine, "tab_divine", BuildDivine);
             MakeTab(cont, tpl, content, TabSkills, "tab_skills", BuildSkills);
             MakeTab(cont, tpl, content, JianghuUI.TabId, "jianghu", JianghuUI.BuildTab);
+            MakeTab(cont, tpl, content, Bio.TabId, "tab_bio", Bio.BuildTab);
             content.gameObject.AddComponent<EditorUpdater>();
         }
 
@@ -773,6 +774,7 @@ namespace NgaodaraPack
 
             RefreshSkills(a);
             try { JianghuUI.Refresh(a); } catch (Exception e) { NgdMod.LogOnce("jianghu tab: " + e.Message); }
+            try { Bio.Refresh(a); } catch (Exception e) { NgdMod.LogOnce("bio tab: " + e.Message); }
             var (atk, def, pieces) = Gear.Info(a);
             string w = a.equipment?.weapon?.getItem()?.getAsset()?.id;
             if (_lnWeapon != null)

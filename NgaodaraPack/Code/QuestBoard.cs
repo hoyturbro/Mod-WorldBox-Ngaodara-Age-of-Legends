@@ -181,6 +181,7 @@ namespace NgaodaraPack
                         break;
                 }
                 q.Status = "done";
+                foreach (var a in party) Bio.AddKey(a, "ngd_bio_ev_quest_ok", Title(q), c.name);
                 q.Note = string.Format(LM.Get("ngd_q_note_done"), Num.Short(paid)) + (extra != "" ? "\n" + extra : "");
                 if (q.Rank >= 3 && party.Count > 0)
                     Legends.Record(string.Format(LM.Get("ngd_q_ev_done"), c.name, Title(q), party[0].getName()), party[0], c);
@@ -189,6 +190,7 @@ namespace NgaodaraPack
             {
                 foreach (var a in party) a.setHealth(Math.Max(1, a.getHealth() / 2), true);
                 q.Status = "fail";
+                foreach (var a in party) Bio.AddKey(a, "ngd_bio_ev_quest_fail", Title(q));
                 q.Note = LM.Get("ngd_q_note_fail");
             }
         }

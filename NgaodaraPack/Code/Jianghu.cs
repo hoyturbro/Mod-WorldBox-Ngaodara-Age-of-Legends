@@ -295,6 +295,7 @@ namespace NgaodaraPack
         public static void Join(Actor a, Sect s, bool announce = false)
         {
             SetSect(a, s.Id);
+            Bio.AddKey(a, "ngd_jh_ev_join", a.getName(), SectName(s.Id));
             Learn(a, s.Manuals[0]);
             if (announce || NgdData.GetRank(a) >= 3)
                 Event(string.Format(LM.Get("ngd_jh_ev_join"), a.getName(), SectName(s.Id)), a);

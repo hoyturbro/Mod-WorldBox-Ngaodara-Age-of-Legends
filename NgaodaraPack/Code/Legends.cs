@@ -64,6 +64,7 @@ namespace NgaodaraPack
             list.Insert(0, stamp + text.Replace(Sep, ' ').Replace(Link, ' ') + link);
             if (list.Count > 60) list.RemoveRange(60, list.Count - 60);
             WorldData.SetString("chronicle", string.Join(Sep.ToString(), list));
+            if (who != null) Bio.Add(who, text);
         }
 
         /// <summary>เมื่อมีคนทะลวงแรงค์ S ขึ้นไป</summary>

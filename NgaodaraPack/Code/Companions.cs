@@ -129,6 +129,7 @@ namespace NgaodaraPack
             var m = new Dictionary<long, Actor>(_ownerOf);
             foreach (var p in keep.Concat(made)) m[p.getID()] = owner;
             _ownerOf = m;
+            if (made.Count > 0) Bio.AddKey(owner, "ngd_bio_ev_pet", LM.Get("ngd_pet_" + k.Id));
             if (announce && made.Count > 0)
                 Jianghu.Event(string.Format(LM.Get("ngd_pet_ev_summon"), owner.getName(), LM.Get("ngd_pet_" + k.Id)), owner);
             return made;

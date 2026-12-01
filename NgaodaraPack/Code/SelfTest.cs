@@ -520,6 +520,8 @@ namespace NgaodaraPack
                     var l2 = QuestBoard.Load(qc); var last = l2.First(x => x.Type == "bandit" && x.Status == "open");
                     QuestBoard.Resolve(qc, last, true); QuestBoard.Save(qc, l2);
                     Check("quest.force_win", () => QuestBoard.Load(qc).Any(x => x.Type == "bandit" && x.Status == "done"));
+                    Bio.AddKey(A, "ngd_bio_ev_rank", "S");
+                    Check("bio.records", () => { var e = Bio.Entries(A); W("  bio entries " + e.Count + ": " + (e.Count > 0 ? e[0].text : "")); return e.Count > 0; });
                 }
             }
             Check("forge.no_forge_blocks", () =>
@@ -878,6 +880,14 @@ namespace NgaodaraPack
                 Check("st.window_closed", () => !SkillTreeWindow.IsOpen);
             }
             // แท็บกระดานภารกิจ (หน้าต่างเมือง) — ทดสอบตอนเปิดหน้าต่างเมือง
+            // แท็บชีวประวัติ
+            EditorTabs.ShowTab(Bio.TabId);
+            yield return new WaitForSecondsRealtime(0.8f);
+            {
+                var br = uw.transform.Find("Background/Scroll View/Viewport/Content/" + Bio.TabId + "_content");
+                Check("bio.tab_built", () => br != null && br.gameObject.activeInHierarchy && br.childCount > 3);
+                yield return Shot("22_bio_tab");
+            }
             // แท็บยุทธภพ + หน้าต่างยุทธภพ
             EditorTabs.ShowTab(JianghuUI.TabId);
             yield return new WaitForSecondsRealtime(0.8f);

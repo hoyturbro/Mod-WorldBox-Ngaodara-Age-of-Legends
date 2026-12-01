@@ -44,6 +44,7 @@ namespace NgaodaraPack
             NgdData.SetRank(a, AssessRank(a));
             NgdData.SetStar(a, 1);
             NgdData.SetExp(a, 0);
+            Bio.AddKey(a, viaGuild ? "ngd_bio_ev_guild" : "ngd_bio_ev_awaken", a.getCity()?.name ?? "-", NgdData.RankNames[NgdData.GetRank(a)]);
             if (string.IsNullOrEmpty(NgdData.GetClass(a)))
             {
                 if (viaGuild) { NgdData.SetClass(a, Classes.Pick(a).Id); a.data.set("ngd_guild", true); }
@@ -111,6 +112,7 @@ namespace NgaodaraPack
                 a.setStatsDirty();
                 a.restoreHealth(a.getMaxHealth());
                 NgdMod.Log($"{a.getName()} broke through to rank {NgdData.RankNames[NgdData.GetRank(a)]}");
+                if (NgdData.GetRank(a) < 5) Bio.AddKey(a, "ngd_bio_ev_rank", NgdData.RankNames[NgdData.GetRank(a)]);   // S ขึ้นไปลงผ่านพงศาวดารอยู่แล้ว
                 if (!forced) Legends.OnRankUp(a, NgdData.GetRank(a));
                 if (!forced) Gear.OnRankUp(a, NgdData.GetRank(a));
             }
@@ -118,6 +120,7 @@ namespace NgaodaraPack
             {
                 if (NgdData.GetRank(a) >= Balance.LegendGateRank)
                 {   // ประตูตำนาน: ล้มแล้วเสีย 2 ดาว
+                    Bio.AddKey(a, "ngd_bio_ev_gate_fail", NgdData.RankNames[Math.Min(NgdData.RankNames.Length - 1, NgdData.GetRank(a) + 1)]);
                     NgdData.SetStar(a, Math.Max(1, NgdData.GetStar(a) - Balance.LegendGateStarLoss));
                     NgdData.SetExp(a, 0);
                 }
