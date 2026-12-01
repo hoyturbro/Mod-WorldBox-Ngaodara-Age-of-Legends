@@ -119,6 +119,7 @@ namespace NgaodaraPack
                 var win = Jianghu.Duel(x, y, false);
                 var lose = win == x ? y : x;
                 if (win == x) w.ScoreA += 1 + NgdData.GetRank(y) / 2; else w.ScoreD += 1 + NgdData.GetRank(x) / 2;
+                win.data.get("ngd_sw_w", out int wk, 0); win.data.set("ngd_sw_w", wk + 1);   // นับชัยในศึกนี้ (หาวีรชน)
                 // สนามรบจริง: ผู้แพ้ที่เลือดเหลือน้อยมีโอกาสสิ้นใจ (ยกเว้นอมตะ)
                 int lr = NgdData.GetRank(lose);
                 float pDie = lr >= 5 ? 0.01f : lr >= 4 ? 0.03f : 0.06f;   // บาลานซ์ (sim3): ยอดฝีมือตายยาก ไม่งั้นไม่มีใครถึง S5★
@@ -169,6 +170,18 @@ namespace NgaodaraPack
             WorldData.SetString("sect_leader_" + lose, "");
             Jianghu.RefreshHQMap();
             WorldData.SetInt("sw_wins_" + win, WorldData.GetInt("sw_wins_" + win) + 1);
+            // วีรชนสงคราม: ฝ่ายชนะที่ชนะดวลมากที่สุด → ชื่อเสียง + พลังภายใน + บันทึกชีวประวัติ
+            int Wins(Actor a) { a.data.get("ngd_sw_w", out int k, 0); return k; }
+            var hero = Jianghu.Members(win).Where(a => a != null && a.isAlive()).OrderByDescending(Wins).FirstOrDefault();
+            if (hero != null && Wins(hero) > 0)
+            {
+                int k = Wins(hero);
+                hero.data.renown += 20 + k * 5; Jianghu.AddQi(hero, 10 + k * 3);
+                Bio.AddKey(hero, "ngd_sw_bio_hero", N(lose));
+                Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_hero"), Jianghu.DisplayName(hero), N(win), k), hero, true);
+                try { Fx.Ultimate(hero, "star"); } catch { }
+            }
+            foreach (var a in Jianghu.Members(win).Concat(Jianghu.Members(lose))) a?.data.set("ngd_sw_w", 0);
             Jianghu.Event(string.Format(LM.Get(attackerWins ? "ngd_sw_ev_win_siege" : "ngd_sw_ev_win_defend"), N(win), N(lose), w.ScoreA + " : " + w.ScoreD, w.Dead)
                           + (plunder != null ? " " + string.Format(LM.Get("ngd_sw_ev_plunder"), Jianghu.ManualName(plunder)) : ""), null, true);
         }

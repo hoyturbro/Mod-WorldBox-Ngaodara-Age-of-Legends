@@ -1309,5 +1309,7 @@
   "ngd_sw_ev_win_defend": "{0} repelled {1}! (score {2}, {3} fallen)",
   "ngd_sw_ev_plunder": "and seized the {0} manual",
   "ngd_sw_bio_fell": "Fell in a sect war at the hands of {0}",
-  "ngd_sw_bio_won": "Defeated {0} of {1} in a sect war"
+  "ngd_sw_bio_won": "Defeated {0} of {1} in a sect war",
+  "ngd_sw_ev_hero": "{0} is hailed as the war hero of {1}, with {2} duel victories in this war!",
+  "ngd_sw_bio_hero": "Hailed as a war hero in the war against {0}"
 }
