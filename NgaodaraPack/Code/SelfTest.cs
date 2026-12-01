@@ -486,6 +486,18 @@ namespace NgaodaraPack
                     A.data.set("ngd_wsoul", 499); Refine.AddSoul(A); A.setStatsDirty(); A.updateStats(); float s1 = A.stats["damage"];
                     Check("rf.weapon_soul", () => { W($"  souls {Refine.Souls(A)} tier {Refine.SoulTier(Refine.Souls(A))} dmg {s0} -> {s1}"); return Refine.Souls(A) == 500 && Refine.SoulTier(500) == 3 && s1 > s0 * 1.08f; });
                     A.data.set("ngd_wsoul", 0); A.setStatsDirty(); A.updateStats();
+                    // สืบทอด: สร้างผู้ตายจำลองจากคนในสำนักเดียวกับ A (ไม่ฆ่าจริง แค่เรียก Inherit)
+                    var dz = civs.FirstOrDefault(x => x != A && x.isAlive() && x.isAdult() && x.equipment?.weapon?.getItem() != null && Jianghu.GetSect(x) == "");
+                    if (dz != null && Jianghu.GetSect(A) != "")
+                    {
+                        Jianghu.Join(dz, Jianghu.GetSectDef(Jianghu.GetSect(A)));
+                        Refine.Set(A, 0); Refine.Set(dz, 8);
+                        var heir = Refine.Inherit(dz);
+                        Check("rf.inherit", () => { W("  heir " + (heir?.getName() ?? "-") + " +" + Refine.Level(heir)); return heir != null && Refine.Level(heir) >= 7; });
+                        if (heir != null) Refine.Set(heir, 0);
+                        Refine.Set(A, 0); Refine.Set(dz, 0);
+                    }
+                    else W("  skip inherit check");
                 }
                 else W("  A has no weapon (skip refine check)");
                 if (A.equipment?.armor?.getItem() != null)

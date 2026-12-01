@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NeoModLoader.General;
 using UnityEngine;
 
@@ -60,6 +61,28 @@ namespace NgaodaraPack
                 GuildSystem.Announce(string.Format(LM.Get("ngd_ws_ev"), a.getName(), LM.Get("item_" + w), LM.Get("ngd_ws_t" + t1), v));
                 try { Fx.Ultimate(a, "dark"); } catch { }
             }
+        }
+
+        // ---------------------------------------------------------------- สืบทอดอาวุธ
+        /// <summary>ฮีโร่ที่อาวุธ +5 ขึ้นไปหรือวิญญาณ 200+ ตาย → ส่งพลังต่อให้ทายาท (ศิษย์สำนักเดียวกันที่เก่งสุด ไม่งั้นลูก)
+        /// ทายาทได้ขั้นตีบวก -1 และวิญญาณครึ่งหนึ่ง (ผูกกับอาวุธของทายาท)</summary>
+        public static Actor Inherit(Actor dead)
+        {
+            if (dead == null || !dead.isAlive()) return null;
+            dead.data.get("ngd_inherited", out int done, 0); if (done > 0) return null;
+            int lv = Level(dead), so = Souls(dead);
+            if (lv < 5 && so < 200) return null;
+            dead.data.set("ngd_inherited", 1);
+            Actor heir = null;
+            string sect = Jianghu.GetSect(dead);
+            if (sect != "") heir = Jianghu.Members(sect).Where(x => x != null && x != dead && x.isAlive() && Has(x, false)).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
+            if (heir == null) try { heir = dead.getChildren(false).Where(x => x != null && x.isAlive() && x.isAdult() && Has(x, false)).OrderByDescending(NgdData.CombatPower).FirstOrDefault(); } catch { }
+            if (heir == null) return null;
+            if (lv - 1 > Level(heir)) Set(heir, lv - 1);
+            if (so / 2 > Souls(heir)) { heir.data.set("ngd_wsoul_w", WeaponId(heir)); heir.data.set("ngd_wsoul", so / 2); heir.setStatsDirty(); }
+            Bio.AddKey(heir, "ngd_ih_bio", dead.getName());
+            GuildSystem.Announce(string.Format(LM.Get("ngd_ih_ev"), dead.getName(), heir.getName(), Level(heir), Souls(heir)));
+            return heir;
         }
 
         public static void Apply(Actor a, BaseStats s)

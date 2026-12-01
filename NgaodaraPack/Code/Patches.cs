@@ -152,7 +152,7 @@ namespace NgaodaraPack
     {
         public static bool Prefix(Actor __instance)
         {
-            if (!NgdData.IsImmortal(__instance)) return true;
+            if (!NgdData.IsImmortal(__instance)) { try { Refine.Inherit(__instance); } catch { } return true; }
             __instance.restoreHealth(__instance.getMaxHealth());
             return false;
         }

@@ -1326,6 +1326,8 @@
   "ngd_rf_ev_down": "Refining {0}'s gear failed! It dropped from +{1} to +{2}",
   "ngd_rf_bio": "Had their weapon refined to +{0}",
   "ngd_rf_btn_a": "Refine armor",
+  "ngd_ih_ev": "{0} has fallen, but their weapon's power passes to the heir {1} (refine +{2}, {3} souls)",
+  "ngd_ih_bio": "Inherited the weapon power of {0}",
   "ngd_ws_t1": "Bloodied",
   "ngd_ws_t2": "Soul-Hungry",
   "ngd_ws_t3": "Demon Blade",

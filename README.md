@@ -21,6 +21,7 @@ Fully playable in **Thai** and **English**.
   - Weapons absorb the souls of enemies they kill: +1% damage per 50 souls, up to +25%.
   - There are 5 awakening titles, from Bloodied to Thousand-Soul Relic.
   - Changing weapons loses the souls.
+- **Weapon inheritance:** when a hero with a +5 or higher weapon, or 200+ souls, dies, the power passes to an heir (the strongest member of their sect, otherwise their child). The heir gets the refine level minus 1 and half the souls.
 - **Balance pass:** tuned with a 1,000-year simulation (`balance_sim3.py`).
   - Rank S takes about 100 years and S5★ about 500 years.
   - Inner energy grows more slowly.
