@@ -797,7 +797,7 @@ namespace NgaodaraPack
             string w = a.equipment?.weapon?.getItem()?.getAsset()?.id;
             if (_lnWeapon != null)
             {
-                _lnWeapon.text = w != null ? LM.Get("item_" + w) + Refine.Tag(a) : "<color=#888888>-</color>";
+                _lnWeapon.text = w != null ? LM.Get("item_" + w) + Refine.Tag(a) + Refine.SoulTag(a) : "<color=#888888>-</color>";
                 int rl = Refine.Level(a);
                 if (_lnRefine != null) _lnRefine.text = rl >= Refine.Max ? LM.Get("ngd_rf_max")
                     : string.Format(LM.Get("ngd_rf_line"), rl, rl + 1, Mathf.RoundToInt(Refine.Chance[rl] * 100), rl * 6);

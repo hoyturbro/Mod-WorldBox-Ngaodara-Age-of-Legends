@@ -33,8 +33,39 @@ namespace NgaodaraPack
             return 0;
         }
 
+        // ---------------------------------------------------------------- วิญญาณอาวุธ
+        // อาวุธดูดวิญญาณศัตรูที่มันสังหาร: ทุก 50 ศพ ดาเมจ +1% (สูงสุด +25%) · เปลี่ยนอาวุธ = วิญญาณหาย
+        public static readonly int[] SoulTiers = { 50, 200, 500, 900, 1250 };
+        static string WeaponId(Actor a) => a?.equipment?.weapon?.getItem()?.getAsset()?.id;
+        public static int Souls(Actor a)
+        {
+            var w = WeaponId(a); if (w == null) return 0;
+            a.data.get("ngd_wsoul_w", out string sw, ""); if (sw != w) return 0;
+            a.data.get("ngd_wsoul", out int v, 0); return v;
+        }
+        public static int SoulTier(int souls) { int t = 0; foreach (var x in SoulTiers) if (souls >= x) t++; return t; }
+        public static string SoulTag(Actor a) { int t = SoulTier(Souls(a)); return t > 0 ? " <color=#c58cff>" + LM.Get("ngd_ws_t" + t) + "</color>" : ""; }
+        public static void AddSoul(Actor a, int n = 1)
+        {
+            var w = WeaponId(a); if (w == null) return;
+            a.data.get("ngd_wsoul_w", out string sw, "");
+            int v = sw == w ? Souls(a) : 0;
+            int t0 = SoulTier(v); v += n;
+            a.data.set("ngd_wsoul_w", w); a.data.set("ngd_wsoul", v);
+            if (v % 50 == 0) a.setStatsDirty();
+            int t1 = SoulTier(v);
+            if (t1 > t0 && NgdData.GetRank(a) >= 2)
+            {
+                Bio.AddKey(a, "ngd_ws_bio", LM.Get("item_" + w), LM.Get("ngd_ws_t" + t1));
+                GuildSystem.Announce(string.Format(LM.Get("ngd_ws_ev"), a.getName(), LM.Get("item_" + w), LM.Get("ngd_ws_t" + t1), v));
+                try { Fx.Ultimate(a, "dark"); } catch { }
+            }
+        }
+
         public static void Apply(Actor a, BaseStats s)
         {
+            int so = Souls(a);
+            if (so >= 50) s["damage"] *= 1f + Mathf.Min(25, so / 50) * 0.01f;
             int l = Level(a);
             if (l > 0 && Has(a, false))
             {

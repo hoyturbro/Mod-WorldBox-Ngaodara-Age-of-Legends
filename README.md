@@ -17,6 +17,10 @@ Fully playable in **Thai** and **English**.
   - Each weapon level adds +6% damage; from +7 up it also adds health. Each armor level adds +5% health and +2 armor.
   - The success chance drops with every level, and from +7 a failure drops the weapon one level.
   - Cities with a Divine Forge refine their best hero's weapon for gold. The armory tab has a god button to refine or reset.
+- **Weapon souls**
+  - Weapons absorb the souls of enemies they kill: +1% damage per 50 souls, up to +25%.
+  - There are 5 awakening titles, from Bloodied to Thousand-Soul Relic.
+  - Changing weapons loses the souls.
 - **Balance pass:** tuned with a 1,000-year simulation (`balance_sim3.py`).
   - Rank S takes about 100 years and S5★ about 500 years.
   - Inner energy grows more slowly.

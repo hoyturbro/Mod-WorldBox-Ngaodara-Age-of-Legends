@@ -127,6 +127,7 @@ namespace NgaodaraPack
             {
                 var a = __instance;
                 if (a == null) return;
+                Refine.AddSoul(a);
                 bool civ = a.kingdom != null && a.kingdom.isCiv();
                 if (civ || NgdData.GetRank(a) >= 0)
                 {   // EXP ตามความแกร่งของผู้ตาย

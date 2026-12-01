@@ -480,6 +480,12 @@ namespace NgaodaraPack
                     Refine.Set(A, 5); A.setStatsDirty(); A.updateStats(); float r5 = A.stats["damage"];
                     Check("rf.refine", () => { W($"  refine try={tr} dmg +0 {r0} -> +5 {r5}"); return tr == 1 && r5 > r0 * 1.25f; });
                     Refine.Set(A, 0); A.setStatsDirty(); A.updateStats();
+                    // วิญญาณอาวุธ: 499 → ฆ่าอีก 1 = 500 ดวง (ขั้น 3) → ดาเมจ +10%
+                    A.data.set("ngd_wsoul_w", A.equipment.weapon.getItem().getAsset().id); A.data.set("ngd_wsoul", 499);
+                    A.data.set("ngd_wsoul", 0); A.setStatsDirty(); A.updateStats(); float s0 = A.stats["damage"];
+                    A.data.set("ngd_wsoul", 499); Refine.AddSoul(A); A.setStatsDirty(); A.updateStats(); float s1 = A.stats["damage"];
+                    Check("rf.weapon_soul", () => { W($"  souls {Refine.Souls(A)} tier {Refine.SoulTier(Refine.Souls(A))} dmg {s0} -> {s1}"); return Refine.Souls(A) == 500 && Refine.SoulTier(500) == 3 && s1 > s0 * 1.08f; });
+                    A.data.set("ngd_wsoul", 0); A.setStatsDirty(); A.updateStats();
                 }
                 else W("  A has no weapon (skip refine check)");
                 if (A.equipment?.armor?.getItem() != null)
