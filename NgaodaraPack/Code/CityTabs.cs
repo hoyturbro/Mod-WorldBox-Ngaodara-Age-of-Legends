@@ -19,7 +19,7 @@ namespace NgaodaraPack
     public static class CityTabs
     {
         const float W = 206f;
-        public const string TabStock = "ngd_tab_city_stock", TabGov = "ngd_tab_city_gov", TabForge = "ngd_tab_city_forge";
+        public const string TabStock = "ngd_tab_city_stock", TabGov = "ngd_tab_city_gov", TabForge = "ngd_tab_city_forge", TabQuest = "ngd_tab_city_quest";
         static City _city;
         public static City Target => _city;
         static WindowMetaTabButtonsContainer _cont;
@@ -45,10 +45,11 @@ namespace NgaodaraPack
                           ?? cont.GetComponentsInChildren<WindowMetaTab>(true).FirstOrDefault();
                 var content = w.transform.Find("Background/Scroll View/Viewport/Content");
                 if (tpl == null || content == null) { NgdMod.LogOnce("city tabs: template/content missing"); return; }
-                TwoColumns(cont, 3);
+                TwoColumns(cont, 4);
                 MakeTab(cont, tpl, content, TabStock, "tab_city_stock", BuildStock);
                 MakeTab(cont, tpl, content, TabGov, "tab_city_gov", BuildGov);
                 MakeTab(cont, tpl, content, TabForge, "tab_city_forge", BuildForge);
+                MakeTab(cont, tpl, content, TabQuest, "tab_city_quest", QuestBoard.BuildTab);
                 content.gameObject.AddComponent<CityTabsUpdater>();
             }
             Refresh();
@@ -320,6 +321,7 @@ namespace NgaodaraPack
             SetIfChanged(_lnPop, Num.Short(c.getPopulationPeople()));
             SetIfChanged(_lnGold, "<color=#ffd76a>" + Num.Short(Economy.Gold(c)) + "</color>");
             SetIfChanged(_lnFood, Num.Short(Economy.FoodOf(c)));
+            try { QuestBoard.Refresh(c); } catch (Exception e) { NgdMod.LogOnce("quest board: " + e.Message); }
             if (_forgeHeader != null)
             {
                 var hs = Forge.BestHero(c, Forge.SetRank);

@@ -110,6 +110,7 @@ namespace NgaodaraPack
                 Safe("forge", () => Forge.MonthlyTick(cities));
                 Safe("jianghu", () => Jianghu.MonthlyTick(cities));
                 Safe("companions", Companions.MonthlyTick);
+                Safe("questboard", () => QuestBoard.MonthlyTick(cities));
                 Safe("training", () =>
                 {
                     foreach (var c in cities)

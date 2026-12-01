@@ -501,6 +501,27 @@ namespace NgaodaraPack
                     Check("pet.release", () => Companions.PetsOf(A).Count == 0);
                 }
             }
+            // ---------- กระดานภารกิจ ----------
+            {
+                var qc = A.getCity();
+                if (qc != null)
+                {
+                    qc.data.set("ngd_qboard", "");
+                    var q1 = QuestBoard.Post(qc, "explore", 0);
+                    QuestBoard.Post(qc, "gather", 0);
+                    Check("quest.post", () => QuestBoard.Load(qc).Count == 2 && QuestBoard.Title(q1).Length > 0);
+                    int g0 = Economy.Gold(qc);
+                    CityTabs.AddSpread(qc, "gold", 500);
+                    for (int m = 0; m < 5; m++) QuestBoard.MonthlyTick(new List<City> { qc });
+                    var ql = QuestBoard.Load(qc);
+                    W("  quests: " + string.Join(" | ", ql.Select(x => x.Type + ":" + x.Status + ":" + x.Party.Count)));
+                    Check("quest.progress", () => ql.Any(x => x.Status == "done" || x.Status == "fail" || x.Status == "taken"));
+                    var q2 = QuestBoard.Post(qc, "bandit", 0);
+                    var l2 = QuestBoard.Load(qc); var last = l2.First(x => x.Type == "bandit" && x.Status == "open");
+                    QuestBoard.Resolve(qc, last, true); QuestBoard.Save(qc, l2);
+                    Check("quest.force_win", () => QuestBoard.Load(qc).Any(x => x.Type == "bandit" && x.Status == "done"));
+                }
+            }
             Check("forge.no_forge_blocks", () =>
             {
                 var c2 = World.world.cities.FirstOrDefault(x => x != null && x.isAlive() && !Forge.HasForge(x));
@@ -856,6 +877,7 @@ namespace NgaodaraPack
                 SkillTreeWindow.Close();
                 Check("st.window_closed", () => !SkillTreeWindow.IsOpen);
             }
+            // แท็บกระดานภารกิจ (หน้าต่างเมือง) — ทดสอบตอนเปิดหน้าต่างเมือง
             // แท็บยุทธภพ + หน้าต่างยุทธภพ
             EditorTabs.ShowTab(JianghuUI.TabId);
             yield return new WaitForSecondsRealtime(0.8f);
@@ -941,6 +963,13 @@ namespace NgaodaraPack
             CityTabs.ShowTab(CityTabs.TabForge);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Shot("06e_city_forge");
+            CityTabs.ShowTab(CityTabs.TabQuest);
+            yield return new WaitForSecondsRealtime(1.0f);
+            {
+                var qr = cw.transform.Find("Background/Scroll View/Viewport/Content/" + CityTabs.TabQuest + "_content");
+                Check("quest.tab_built", () => qr != null && qr.gameObject.activeInHierarchy && qr.childCount > 2);
+            }
+            yield return Shot("06f_city_quest");
             CityTabs.ShowTab(CityTabs.TabGov);
             var govRoot = cw.transform.Find("Background/Scroll View/Viewport/Content/" + CityTabs.TabGov + "_content");
             if (govRoot != null)
