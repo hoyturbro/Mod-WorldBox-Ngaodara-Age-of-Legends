@@ -136,6 +136,19 @@ namespace NgaodaraPack
             if (w.Dead > dead0) try { var f = D.FirstOrDefault(x => x != null && x.isAlive()) ?? A.FirstOrDefault(x => x != null && x.isAlive()); if (f != null) Fx.Ultimate(f, "blood"); } catch { }
             w.Months--;
             int lead = w.ScoreA - w.ScoreD;
+            // ศิษย์ทรยศ: ฝ่ายที่ตามเกิน 4 แต้ม มีโอกาส 10%/เดือนที่ศิษย์ (ไม่ใช่เจ้าสำนัก) แปรพักตร์ไปฝ่ายที่นำ
+            if (Math.Abs(lead) > 4 && Math.Abs(lead) < 8 && UnityEngine.Random.value < 0.10f)
+            {
+                string from = lead > 0 ? w.D : w.A, to = lead > 0 ? w.A : w.D;
+                var traitor = Jianghu.Members(from).Where(a => a != null && a.isAlive() && Jianghu.Position(a) < 3).OrderBy(_ => UnityEngine.Random.value).FirstOrDefault();
+                var toDef = Jianghu.GetSectDef(to);
+                if (traitor != null && toDef != null)
+                {
+                    Jianghu.Leave(traitor); Jianghu.Join(traitor, toDef);
+                    Bio.AddKey(traitor, "ngd_sw_bio_defect", N(from), N(to));
+                    Jianghu.Event(string.Format(LM.Get("ngd_sw_ev_defect"), Jianghu.DisplayName(traitor), N(from), N(to)), traitor, NgdData.GetRank(traitor) >= 3);
+                }
+            }
             if (Math.Abs(lead) >= 8 || w.Months <= 0) Finish(w, all, lead > 0);
         }
 

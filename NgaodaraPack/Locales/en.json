@@ -1311,5 +1311,7 @@
   "ngd_sw_bio_fell": "Fell in a sect war at the hands of {0}",
   "ngd_sw_bio_won": "Defeated {0} of {1} in a sect war",
   "ngd_sw_ev_hero": "{0} is hailed as the war hero of {1}, with {2} duel victories in this war!",
-  "ngd_sw_bio_hero": "Hailed as a war hero in the war against {0}"
+  "ngd_sw_bio_hero": "Hailed as a war hero in the war against {0}",
+  "ngd_sw_ev_defect": "{0} betrays {1} and defects to {2} mid-war!",
+  "ngd_sw_bio_defect": "Betrayed {0} and defected to {1}"
 }
