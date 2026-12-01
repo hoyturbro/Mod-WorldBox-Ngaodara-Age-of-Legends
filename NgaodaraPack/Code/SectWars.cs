@@ -202,7 +202,7 @@ namespace NgaodaraPack
         }
 
         /// <summary>ล่าคนทรยศ: ทุกเดือนโอกาส 4% ต่อคน ที่ผู้อาวุโส/เจ้าสำนักของสำนักเดิมตามไปดวลถึงตาย (ชนะ = ตาย · แพ้ = รอดและพ้นบัญชี)</summary>
-        static void HuntTraitors()
+        public static void HuntTraitors(bool force = false)
         {
             var raw = WorldData.GetString("sw_traitors");
             if (string.IsNullOrEmpty(raw)) return;
@@ -213,7 +213,7 @@ namespace NgaodaraPack
                 if (f.Length < 2 || !long.TryParse(f[0], out long id)) continue;
                 Actor t = null; try { t = World.world.units.get(id); } catch { }
                 if (t == null || !t.isAlive()) continue;                       // ตายไปแล้ว → พ้นบัญชี
-                if (UnityEngine.Random.value >= 0.04f) { keep.Add(e); continue; }
+                if (!force && UnityEngine.Random.value >= 0.04f) { keep.Add(e); continue; }
                 var hunter = Jianghu.Members(f[1]).Where(a => a != null && a.isAlive() && Jianghu.Position(a) >= 2).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
                 if (hunter == null) { keep.Add(e); continue; }
                 var win = Jianghu.Duel(hunter, t, false);

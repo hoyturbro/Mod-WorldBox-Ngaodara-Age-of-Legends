@@ -507,6 +507,17 @@ namespace NgaodaraPack
                         }
                         W("  war result: atWar=" + SectWars.AtWar(good.Id) + " hq " + hqBefore + " -> " + (Jianghu.HQ(good.Id)?.name ?? "moved") + " | wins " + WorldData.GetInt("sw_wins_" + good.Id) + "/" + WorldData.GetInt("sw_wins_" + bad.Id));
                         Check("sw.finishes", () => !SectWars.AtWar(good.Id) && WorldData.GetInt("sw_wins_" + good.Id) + WorldData.GetInt("sw_wins_" + bad.Id) > 0);
+                        Check("sw.war_hero", () => { var lg = WorldData.GetString("jh_log") ?? ""; return lg.Contains("วีรชน") || lg.Contains("war hero"); });
+                        // ล่าคนทรยศ: ทำให้สมาชิกฝ่ายธรรมะคนหนึ่งเป็นผู้อาวุโส แล้วบังคับล่า 1 ครั้ง
+                        var elder = Jianghu.Members(good.Id).FirstOrDefault(x => x != null && x.isAlive());
+                        var tr = Jianghu.Members(bad.Id).FirstOrDefault(x => x != null && x.isAlive());
+                        if (elder != null && tr != null)
+                        {
+                            Jianghu.SetQi(elder, 200);
+                            WorldData.SetString("sw_traitors", tr.getID() + ":" + good.Id);
+                            SectWars.HuntTraitors(true);
+                            Check("sw.traitor_hunt", () => { W("  hunt: traitor alive=" + tr.isAlive() + " list='" + WorldData.GetString("sw_traitors") + "'"); return string.IsNullOrEmpty(WorldData.GetString("sw_traitors")); });
+                        }
                     }
                 }
                 Jianghu.GiveTitle(A, true);
