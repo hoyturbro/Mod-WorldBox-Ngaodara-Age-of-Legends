@@ -482,6 +482,14 @@ namespace NgaodaraPack
                     Refine.Set(A, 0); A.setStatsDirty(); A.updateStats();
                 }
                 else W("  A has no weapon (skip refine check)");
+                if (A.equipment?.armor?.getItem() != null)
+                {
+                    Refine.Set(A, 0, true); A.setStatsDirty(); A.updateStats(); float h0 = A.stats["health"];
+                    Refine.Set(A, 4, true); A.setStatsDirty(); A.updateStats(); float h4 = A.stats["health"];
+                    Check("rf.refine_armor", () => { W($"  armor refine hp +0 {h0} -> +4 {h4}"); return h4 > h0 * 1.15f; });
+                    Refine.Set(A, 0, true); A.setStatsDirty(); A.updateStats();
+                }
+                else W("  A has no armor (skip armor refine check)");
                 Jianghu.Learn(A, "void_sword");
                 Check("jh.manual_skill_available", () => SkillTree.Available(A).Any(x => x.Id == "man_void_sword") && SkillTree.Name(Jianghu.SkillOf(Jianghu.GetManual("void_sword"))).Length > 0);
                 Check("jh.legendary_unique", () => Jianghu.FreeLegendary() != "void_sword");

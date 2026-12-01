@@ -56,7 +56,7 @@ namespace NgaodaraPack
         // ---------- อ้างอิง UI ----------
         static Text _statsHeader, _armoryHeader, _divineHeader, _applyLabel;
         static Text _lnHp, _lnCp, _lnLv, _lnPts, _lnAge, _lnLvBonus, _lnUnsaved;
-        static Text _lnRefine;
+        static Text _lnRefine, _lnRefineA;
         static Text _lnWeapon, _lnSet, _lnDivHp, _lnDivExp, _divTags, _petInfo;
         static Image _badge;
         static readonly TextInput[] _inputs = new TextInput[7];
@@ -346,6 +346,14 @@ namespace NgaodaraPack
             }, "ngd_rf_btn"));
             IconBtn(rr, "ui_i_warn", 22, "ngd_rf_reset", () => Act(() => Refine.Set(_target, 0), "ngd_rf_reset"));
             _lnRefine = Txt(rr, 150, 20, 8, TextAnchor.MiddleLeft);
+            var ra = Row(hg, 22);
+            IconBtn(ra, "plus", 22, "ngd_rf_btn_a", () => Act(() =>
+            {
+                int r = Refine.Try(_target, true);
+                Toast(LM.Get(r == 1 ? "ngd_rf_ok" : r == 0 ? "ngd_rf_fail" : r == -1 ? "ngd_rf_drop" : "ngd_rf_cant") + Refine.Tag(_target, true));
+            }, "ngd_rf_btn_a"));
+            IconBtn(ra, "ui_i_warn", 22, "ngd_rf_reset", () => Act(() => Refine.Set(_target, 0, true), "ngd_rf_reset"));
+            _lnRefineA = Txt(ra, 150, 20, 8, TextAnchor.MiddleLeft);
 
             Section(p, "ngd_sec_relic");
             var gw = NgdUi.Group(p);
@@ -793,6 +801,9 @@ namespace NgaodaraPack
                 int rl = Refine.Level(a);
                 if (_lnRefine != null) _lnRefine.text = rl >= Refine.Max ? LM.Get("ngd_rf_max")
                     : string.Format(LM.Get("ngd_rf_line"), rl, rl + 1, Mathf.RoundToInt(Refine.Chance[rl] * 100), rl * 6);
+                int ra = Refine.Level(a, true);
+                if (_lnRefineA != null) _lnRefineA.text = ra >= Refine.Max ? LM.Get("ngd_rf_max")
+                    : string.Format(LM.Get("ngd_rf_line_a"), ra, ra + 1, Mathf.RoundToInt(Refine.Chance[ra] * 100), ra * 5);
                 _lnSet.text = def != null ? LM.Get("ngd_el_" + def) + "  <color=#ffd76a>" + pieces + "/6</color>" : "<color=#888888>-</color>";
             }
             bool imm = NgdData.IsImmortal(a);
