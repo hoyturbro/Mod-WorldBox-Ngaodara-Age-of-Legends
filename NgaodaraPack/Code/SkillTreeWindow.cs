@@ -250,9 +250,9 @@ namespace NgaodaraPack
 
             // แถบล่าง: แต้ม · ตกลง · ล้างแต้ม
             int free = FreePoints(), pend = PendingCost();
-            Label(p, 110, 346, 200, 16, 11, TextAnchor.MiddleLeft, "<b><color=#ffd76a>" + LM.Get("ngd_st_points") + " " + free.ToString("00") + "</color></b>"
+            Label(p, 110, 346, 200, 16, 11, TextAnchor.MiddleLeft, "<b><color=#ffd76a>" + LM.Get("ngd_st_points") + " " + free + "</color></b>"
                   + (pend > 0 ? "  <color=#9aff9a>(-" + pend + ")</color>" : ""));
-            Btn(p, 228, 346, 34, 16, "+5", Tone.Dark, () => SkillTree.AddPoints(_a, 5));
+            Btn(p, 240, 346, 70, 16, LM.Get("ngd_st_add5"), Tone.Purple, () => SkillTree.AddPoints(_a, 5));
             var ap = Btn(p, DW - 176, 346, 100, 18, LM.Get("ngd_st_apply"), _pending.Count > 0 ? Tone.Green : Tone.Dark, Apply);
             Btn(p, DW - 66, 346, 100, 18, LM.Get("ngd_st_reset"), Tone.Red, ResetAll);
         }
@@ -262,51 +262,60 @@ namespace NgaodaraPack
             var br = SkillTree.Branches.First(b => b.Id == brId);
             var col = BranchColor.TryGetValue(brId, out var cc) ? cc : Color.white;
             float w = 183, cx = x0 + w / 2;
-            Panel(p, cx, 172, w, 254, classBranch ? "ui_card_gold" : "ui_card", 4, new Color(0, 0, 0, 0.28f));
-            Panel(p, cx, 62, w - 6, 30, "ui_header", 5, new Color(0, 0, 0, 0.35f));
             string hex = "#" + ColorUtility.ToHtmlStringRGB(col);
-            Label(p, cx, 55, w - 8, 14, 9, TextAnchor.MiddleCenter, "<b><color=" + hex + ">" + (classBranch ? "★ " : "") + br.En.ToUpperInvariant() + "</color></b>");
-            Label(p, cx, 69, w - 8, 12, 8, TextAnchor.MiddleCenter, "<color=" + hex + ">(" + br.Th + ")</color>");
+            Panel(p, cx, 172, w, 254, classBranch ? "ui_card_gold" : "ui_card", 4, new Color(0, 0, 0, 0.28f));
 
-            float lx = cx - 46, rx = cx + 46;
-            float[] ry = { 104, 146, 188, 230 };
-            float my = 272, half = 17;
-            Color dark = new Color(0.32f, 0.32f, 0.36f, 1f);
-            Color Lit(string id) => KnownOrPending(id) ? col : dark;
+            // หัวคอลัมน์: ชื่อสายภาษาเดียว + เรียนแล้วกี่โหนด (+ ★ สายอาชีพ)
+            var ids = new List<string>();
+            for (int t = 1; t <= 4; t++) { ids.Add(brId + "_a" + t); ids.Add(brId + "_p" + t); }
+            ids.Add(brId + "_m");
+            int learned = ids.Count(i => SkillTree.Knows(_a, i));
+            Panel(p, cx, 58, w - 6, 26, "ui_header", 5, new Color(0, 0, 0, 0.35f));
+            Label(p, cx, 53, w - 10, 14, 11, TextAnchor.MiddleCenter, "<b><color=" + hex + ">" + (classBranch ? "★ " : "") + (th ? br.Th : br.En) + "</color></b>");
+            Label(p, cx, 65, w - 10, 10, 7, TextAnchor.MiddleCenter, "<color=#bbbbbb>" + string.Format(LM.Get("ngd_st_learned_n"), learned, ids.Count)
+                  + (classBranch ? "  <color=#ffd76a>" + LM.Get("ngd_st_class_branch") + "</color>" : "") + "</color>");
 
-            // เส้นราก
-            Line(p, cx, 78, cx, 86, col);
-            Line(p, lx, 86, rx, 86, col);
-            Line(p, lx, 86, lx, ry[0] - half, col);
-            Line(p, rx, 86, rx, ry[0] - half, col);
+            float lx = cx - 44, rx = cx + 44;
+            float[] ry = { 100, 140, 180, 220 };
+            float my = 270, half = 14;
+            Color dark = new Color(0.30f, 0.30f, 0.34f, 1f);
+
+            // ป้ายเลน
+            Label(p, lx, 80, 80, 10, 7, TextAnchor.MiddleCenter, "<color=#9a9a9a>" + LM.Get("ngd_node_active") + "</color>");
+            Label(p, rx, 80, 80, 10, 7, TextAnchor.MiddleCenter, "<color=#9a9a9a>" + LM.Get("ngd_node_passive") + "</color>");
+
+            // เส้นแนวตั้งตามเลน (ขั้นถัดไปเปิดเมื่อเรียนโหนดใดก็ได้ในขั้นก่อน)
+            for (int t = 1; t < 4; t++)
+            {
+                bool any = KnownOrPending(brId + "_a" + t) || KnownOrPending(brId + "_p" + t);
+                Line(p, lx, ry[t - 1] + half + 10, lx, ry[t] - half, any ? col : dark);
+                Line(p, rx, ry[t - 1] + half + 10, rx, ry[t] - half, any ? col : dark);
+            }
+            // ไปโหนดสุดยอด: ต้องครบทั้งสองเลนขั้น 4
+            bool both = KnownOrPending(brId + "_a4") && KnownOrPending(brId + "_p4");
+            float jy = my - 21;   // ใต้ชื่อสกิลขั้น 4
+            Line(p, lx, ry[3] + half + 10, lx, jy, KnownOrPending(brId + "_a4") ? col : dark);
+            Line(p, rx, ry[3] + half + 10, rx, jy, KnownOrPending(brId + "_p4") ? col : dark);
+            Line(p, lx, jy, rx, jy, both ? col : dark);
+            Line(p, cx, jy, cx, my - 17, both ? col : dark);
+
+            // ป้ายขั้น (กลางแถว)
             for (int t = 1; t <= 4; t++)
             {
-                string a = brId + "_a" + t, ps = brId + "_p" + t;
-                bool any = KnownOrPending(a) || KnownOrPending(ps);
-                Line(p, lx + half, ry[t - 1], rx - half, ry[t - 1], any ? col : dark);   // ขั้นเดียวกันเชื่อมกัน
-                if (t < 4)
-                {
-                    Line(p, lx, ry[t - 1] + half, lx, ry[t] - half, any ? col : dark);
-                    Line(p, rx, ry[t - 1] + half, rx, ry[t] - half, any ? col : dark);
-                }
+                bool open = NgdData.GetRank(_a) >= t - 1;
+                Label(p, cx, ry[t - 1], 34, 10, 7, TextAnchor.MiddleCenter, "<color=" + (open ? "#c8c8c8" : "#6a6a6a") + ">" + LM.Get("ngd_tier") + " " + t + "</color>");
             }
-            // ไปโหนดสุดยอด (ต้องครบทั้งสองฝั่งขั้น 4)
-            float jy = my - 22;
-            Line(p, lx, ry[3] + half, lx, jy, Lit(brId + "_a4"));
-            Line(p, rx, ry[3] + half, rx, jy, Lit(brId + "_p4"));
-            Line(p, lx, jy, rx, jy, KnownOrPending(brId + "_a4") && KnownOrPending(brId + "_p4") ? col : dark);
-            Line(p, cx, jy, cx, my - half - 2, KnownOrPending(brId + "_a4") && KnownOrPending(brId + "_p4") ? col : dark);
-
-            // เลขขั้น
-            for (int t = 1; t <= 4; t++) Label(p, cx, ry[t - 1] + 13, 30, 10, 7, TextAnchor.MiddleCenter, "<color=#888888>" + t + "</color>");
 
             for (int t = 1; t <= 4; t++)
             {
-                Node(p, brId + "_a" + t, lx, ry[t - 1], 32, col);
-                Node(p, brId + "_p" + t, rx, ry[t - 1], 32, col);
+                Node(p, brId + "_a" + t, lx, ry[t - 1], 28, col);
+                Node(p, brId + "_p" + t, rx, ry[t - 1], 28, col);
             }
-            Node(p, brId + "_m", cx, my, 38, col);
+            Node(p, brId + "_m", cx, my, 34, col);
         }
+
+        // สีชื่อ/กรอบตามสถานะ
+        static readonly Color CPend = new Color(0.45f, 1f, 0.5f), CCan = new Color(0.92f, 0.92f, 0.92f), CPoor = new Color(0.55f, 0.55f, 0.58f), CLock = new Color(0.26f, 0.26f, 0.3f);
 
         static void Node(Transform p, string id, float x, float y, float size, Color col)
         {
@@ -314,16 +323,24 @@ namespace NgaodaraPack
             bool known = SkillTree.Knows(_a, id), pend = _pending.Contains(id);
             bool can = CanPick(n, out string why);
             bool locked = !known && !pend && (why == "prev" || why == "rank");
+            bool poor = !known && !pend && !locked && !can;   // แต้มไม่พอ
 
-            if (known) { Box(p, x, y, size + 6, size + 6, new Color(col.r, col.g, col.b, 0.22f)); Box(p, x, y, size + 3, size + 3, new Color(col.r, col.g, col.b, 0.35f)); }   // เรืองแสงจาง ๆ
-            Color frame = known ? col : pend ? new Color(0.45f, 1f, 0.5f) : can ? Color.Lerp(col, Color.white, 0.5f) : new Color(0.3f, 0.3f, 0.33f);
+            if (known) { Box(p, x, y, size + 8, size + 8, new Color(col.r, col.g, col.b, 0.18f)); Box(p, x, y, size + 4, size + 4, new Color(col.r, col.g, col.b, 0.35f)); }
+            if (_sel == id) Box(p, x, y, size + 6, size + 6, new Color(1f, 1f, 1f, 0.55f));   // ตัวที่เลือกดูอยู่
+            Color frame = known ? col : pend ? CPend : can ? CCan : poor ? CPoor : CLock;
             var fr = Box(p, x, y, size, size, frame);
             Box(p, x, y, size - 4, size - 4, new Color(0.12f, 0.11f, 0.16f, 1f));
             var icon = Box(p, x, y, size - 6, size - 6, Color.white, EditorTabs.Icon("sk_" + id));
-            if (locked || (!known && !pend && !can)) icon.color = new Color(0.45f, 0.45f, 0.5f, 1f);
-            if (locked) Box(p, x + size / 2 - 4, y + size / 2 - 5, 11, 11, Color.white, EditorTabs.Icon("lock"));
-            if (pend) Label(p, x + size / 2 - 3, y - size / 2 + 4, 10, 10, 9, TextAnchor.MiddleCenter, "<b><color=#9aff9a>+</color></b>");
-            if (_sel == id) { var s = Box(p, x, y - size / 2 - 3, size, 2, Color.white); }
+            if (locked) icon.color = new Color(0.30f, 0.30f, 0.34f, 1f);
+            else if (poor) icon.color = new Color(0.6f, 0.6f, 0.64f, 1f);
+            if (locked) Box(p, x, y, 13, 13, Color.white, EditorTabs.Icon("lock"));
+            if (pend) Label(p, x + size / 2 - 2, y - size / 2 + 3, 10, 10, 9, TextAnchor.MiddleCenter, "<b><color=#9aff9a>+</color></b>");
+
+            // ชื่อใต้โหนด
+            Color nc = known ? Color.Lerp(col, Color.white, 0.25f) : pend ? CPend : can ? CCan : poor ? CPoor : new Color(0.45f, 0.45f, 0.5f);
+            var nm = Label(p, x, y + size / 2 + 6, 84, 10, 7, TextAnchor.MiddleCenter, "<color=#" + ColorUtility.ToHtmlStringRGB(nc) + ">" + SkillTree.Name(n) + "</color>");
+            nm.resizeTextForBestFit = true; nm.resizeTextMaxSize = nm.fontSize; nm.resizeTextMinSize = Mathf.Max(5, nm.fontSize - 2);
+            nm.raycastTarget = false;
 
             // ปุ่มกดบนโหนด
             fr.raycastTarget = true;
@@ -337,7 +354,8 @@ namespace NgaodaraPack
         static string InfoText()
         {
             if (_sel == null || !SkillTree.Nodes.TryGetValue(_sel, out var n))
-                return "<color=#aaaaaa>" + LM.Get("ngd_st_hint") + "</color>";
+                return "<color=#aaaaaa>" + LM.Get("ngd_st_hint").Replace("\n", "  ") + "</color>\n" + string.Format(LM.Get("ngd_st_legend"),
+                       "<color=#ffd76a>■</color>", "<color=#73ff80>■</color>", "<color=#ebebeb>■</color>", "<color=#8c8c94>■</color>", "<color=#44444c>■</color>");
             var br = SkillTree.Branches.First(b => b.Id == n.Branch);
             string hex = "#" + ColorUtility.ToHtmlStringRGB(BranchColor.TryGetValue(n.Branch, out var c) ? c : Color.white);
             bool known = SkillTree.Knows(_a, n.Id);

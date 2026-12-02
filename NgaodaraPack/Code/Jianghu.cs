@@ -451,10 +451,15 @@ namespace NgaodaraPack
 
         static void TryDuel()
         {
-            var good = World.world.units.Where(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 2 && GetSectDef(GetSect(u))?.Align > 0).ToList();
-            var bad = World.world.units.Where(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 2 && GetSectDef(GetSect(u))?.Align < 0).ToList();
+            // คนที่เพิ่งดวลไปพัก 6 เดือน (กันยอดฝีมือคนเดิมโผล่ในข่าวทุกเดือน)
+            int now = WorldData.GetInt("jh_month");
+            bool Rested(Actor u) { u.data.get("ngd_duel_m", out int m, -99); return now - m >= 6; }
+            var good = World.world.units.Where(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 2 && GetSectDef(GetSect(u))?.Align > 0 && Rested(u)).ToList();
+            var bad = World.world.units.Where(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 2 && GetSectDef(GetSect(u))?.Align < 0 && Rested(u)).ToList();
             if (good.Count == 0 || bad.Count == 0) return;
-            Duel(good[UnityEngine.Random.Range(0, good.Count)], bad[UnityEngine.Random.Range(0, bad.Count)]);
+            var x = good[UnityEngine.Random.Range(0, good.Count)]; var y = bad[UnityEngine.Random.Range(0, bad.Count)];
+            x.data.set("ngd_duel_m", now); y.data.set("ngd_duel_m", now);
+            Duel(x, y);
         }
 
         // ---------------------------------------------------------------- ประลองยุทธ์

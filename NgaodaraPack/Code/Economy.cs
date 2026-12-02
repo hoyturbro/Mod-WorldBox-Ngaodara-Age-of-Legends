@@ -335,8 +335,9 @@ namespace NgaodaraPack
                     reserve = Math.Max(0, reserve - debt / 2);
                     debt = 0;
                     Set(c, "crisis", 12);
-                    Set(c, "loan_cd", 36);   // ผิดนัดแล้วธนาคารไม่ให้กู้อีก 3 ปี
-                    GuildSystem.Announce(string.Format(NeoModLoader.General.LM.Get("ngd_news_crisis"), c.name));
+                    Set(c, "loan_cd", 120);   // ผิดนัดแล้วธนาคารไม่ให้กู้อีก 10 ปี (กันเมืองจนเรื้อรังผิดนัดซ้ำ)
+                    // ประกาศเฉพาะเมืองใหญ่ (เมืองเล็กเห็นในหน้าเมือง) ไม่งั้นข่าวนี้ท่วมข่าวอื่น
+                    if (c.getPopulationPeople() >= 40 || c.isCapitalCity()) GuildSystem.Announce(string.Format(NeoModLoader.General.LM.Get("ngd_news_crisis"), c.name));
                 }
             }
             Set(c, "bank_reserve", reserve);

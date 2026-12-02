@@ -55,6 +55,9 @@ namespace NgaodaraPack
             return made;
         }
 
+        public static bool GuildUnderConstruction(City c) =>
+            c?.buildings != null && c.buildings.Any(b => b != null && b.isAlive() && b.asset != null && b.asset.id == "ngd_guild" && b.isUnderConstruction());
+
         public static Quest GetQuest(City c) => c != null && _quests.TryGetValue(c.getID(), out var q) ? q : null;
 
         public static int Fame(City c) { if (c == null) return 0; c.data.get("ngd_guild_fame", out int v, 0); return v; }

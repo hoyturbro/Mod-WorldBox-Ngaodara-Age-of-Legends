@@ -345,7 +345,9 @@ namespace NgaodaraPack
                 int debt = Economy.Get(c, "debt"), crisis = Economy.Get(c, "crisis");
                 SetIfChanged(_lnDebt, debt > 0 ? "<color=#ff9a6a>" + Num.Short(debt) + "</color>" : "0");
                 SetIfChanged(_lnCrisis, crisis > 0 ? "<color=#ff6060>" + crisis + "</color>" : "<color=#8aff8a>" + LM.Get("ngd_ln_no") + "</color>");
-                SetIfChanged(_lnGuild, GuildSystem.HasGuild(c) ? LM.Get("ngd_guild_tier_" + GuildSystem.GuildTier(c)) + "  <color=#a8a8a0>(" + GuildSystem.Fame(c) + ")</color>" : "<color=#888888>-</color>");
+                SetIfChanged(_lnGuild, GuildSystem.HasGuild(c) ? LM.Get("ngd_guild_tier_" + GuildSystem.GuildTier(c)) + "  <color=#a8a8a0>(" + GuildSystem.Fame(c) + ")</color>"
+                    : GuildSystem.GuildUnderConstruction(c) ? "<color=#ffd76a>" + LM.Get("ngd_guild_building") + "</color>"
+                    : "<color=#a8a8a0>" + string.Format(LM.Get("ngd_guild_none"), c.getPopulationPeople(), GuildSystem.MinPopulation) + "</color>");
                 int cult = Cult.CountIn(c);
                 SetIfChanged(_lnCult, cult > 0 ? "<color=#c070f0>" + cult + "</color>" : "0");
                 SetBlock(_govHq, string.Join("\n", Jianghu.Sects.Where(s => Jianghu.HQ(s.Id) == c).Select(s => "<color=" + s.Color + ">◆ " + LM.Get("ngd_jh_hq") + ": " + Jianghu.SectName(s.Id) + "</color>")));
