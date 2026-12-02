@@ -358,7 +358,8 @@ namespace NgaodaraPack
             return city != null ? at : null;
         }
 
-        /// <summary>ฮีโร่เริ่มต้น: หัวหน้าแรงค์ B · ลูกทีม 2 คนแรงค์ D-C (สมดุล: แรงค์ S ต้องอายุ 100+)</summary>
+        /// <summary>ผู้มีพรสวรรค์เริ่มต้น 3 คนต่ออาณาจักร: ยังไม่มีแรงค์ (แรงค์ได้จากกิลด์เท่านั้น)
+        /// แต่ค่าพลังระดับอัจฉริยะ + ตั้งใจเข้ากิลด์ → พอกิลด์เปิดจะรีบลงทะเบียนและได้แรงค์ดี</summary>
         static void MakeHeroes(List<Actor> people)
         {
             for (int i = 0; i < people.Count && i < 3; i++)
@@ -367,10 +368,13 @@ namespace NgaodaraPack
                 if (a == null || !a.isAlive()) continue;
                 try
                 {
-                    Progression.Awaken(a, true);
-                    NgdData.SetRank(a, i == 0 ? 3 : UnityEngine.Random.Range(1, 3));
-                    NgdData.SetStar(a, UnityEngine.Random.Range(1, 6));
-                    Gear.OnRankUp(a, NgdData.GetRank(a));
+                    NgdData.EnsureStats(a);
+                    if (!NgdData.IsGenius(a))
+                    {
+                        foreach (var k in NgdData.StatKeys) { a.data.get("ngd_" + k, out int v, 5); a.data.set("ngd_" + k, v + 6); }
+                        a.data.set("ngd_genius", true);
+                    }
+                    a.data.set("ngd_guild_choice", 1);   // อยากเข้ากิลด์แน่นอน
                     a.setStatsDirty();
                 }
                 catch (Exception e) { NgdMod.LogOnce("worldgen hero: " + e.Message); }

@@ -117,7 +117,7 @@ Fully playable in **Thai** and **English**.
   - size
   - kingdoms per race
   - starting era
-  - starter heroes
+  - starting prodigies (no rank until their city builds a guild)
 - Character editor tabs inside the vanilla unit window:
   - Stats
   - Divine powers and companions

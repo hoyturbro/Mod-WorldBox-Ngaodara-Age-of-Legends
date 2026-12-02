@@ -1304,7 +1304,8 @@ namespace NgaodaraPack
               + " heroes=" + World.world.units.Count(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 0));
             Check("worldgen.kingdoms_founded", () => newCities.Count >= 5);
             Check("worldgen.start_era", () => Eras.WorldEra() == 1);
-            Check("worldgen.heroes", () => World.world.units.Count(u => u != null && u.isAlive() && NgdData.GetRank(u) >= 3) >= 4);
+            // ผู้มีพรสวรรค์เริ่มต้น: อัจฉริยะแต่ยังไม่มีแรงค์ (รอกิลด์)
+            Check("worldgen.heroes", () => World.world.units.Count(u => u != null && u.isAlive() && NgdData.IsGenius(u) && NgdData.GetRank(u) < 0) >= 2);
             try { MoveCamera.instance.resetZoom(); } catch { }
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("13_worldgen_result");
