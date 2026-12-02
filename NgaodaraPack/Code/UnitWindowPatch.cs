@@ -31,7 +31,7 @@ namespace NgaodaraPack
                 int r = NgdData.GetRank(a);
                 if (r >= 0)
                 {
-                    __instance.showStatRow("ngd_row_rank", NgdData.RankNames[r] + "  " + NgdData.GetStar(a) + "★",
+                    __instance.showStatRow("ngd_row_rank", NgdData.RankNames[r] + "  " + NgdData.GetStar(a) + "★" + (Progression.Official(a) ? "" : "  " + NeoModLoader.General.LM.Get("ngd_unofficial")),
                         NgdData.RankColors[r], MetaType.None, -1, true, "ngd/r_" + NgdData.RankNames[r], null, null, true);
                     var c = Classes.Get(NgdData.GetClass(a));
                     if (c != null)

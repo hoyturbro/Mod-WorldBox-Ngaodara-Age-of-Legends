@@ -19,6 +19,7 @@ namespace NgaodaraPack
                 new Harmony("hoyturbro.ngaodarapack").PatchAll(typeof(NgdMod).Assembly);
                 Arsenal.Register();
                 Gear.Register();
+                GearPlus.Register();
                 SkillTree.Build();
                 Jianghu.Build();
                 ModFolder = GetDeclaration().FolderPath;
@@ -33,6 +34,7 @@ namespace NgaodaraPack
                 go.AddComponent<NgdTicker>();
                 go.AddComponent<RankBadges>();
                 go.AddComponent<SectMarkers>();
+                go.AddComponent<CaravanMarkers>();
                 go.AddComponent<CompanionFollow>();
                 go.AddComponent<FxPlayer>();
                 go.AddComponent<DamageNumbers>();
@@ -79,6 +81,9 @@ namespace NgaodaraPack
             MakePower("ngd_time_stop", "ngd/p_timestop", basePower, DivinePowers.TimeStop);
             MakePower("ngd_mass_ascension", "ngd/p_ascension", basePower, DivinePowers.MassAscension);
             MakePower("ngd_open_rift", "ngd/p_rift", basePower, DivinePowers.OpenRift);
+            MakePower("ngd_instant_guild", "ngd/p_guild", basePower, GodPowers2.InstantGuild);
+            MakePower("ngd_divine_quest", "ngd/p_quest", basePower, GodPowers2.DivineQuest);
+            MakePower("ngd_city_era_up", "ngd/p_city_era", basePower, GodPowers2.CityEraUp);
             // ดวงตาเทพ: คลิกคนแล้วเปิดเมนูเทพ (โคลนจากพลัง inspect_unit ของเกม)
             var eye = AssetManager.powers.clone("ngd_divine_eye", basePower);
             eye.name = "ngd_divine_eye";
@@ -127,7 +132,8 @@ namespace NgaodaraPack
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateGodPowerButton("ngd_divine_eye", Sprite("ngd/eye")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateGodPowerButton("ngd_bless_star", Sprite("ngd/star")), tab);
             foreach (var (id, icon) in new[] { ("ngd_gift_relic", "p_relic"), ("ngd_mass_ascension", "p_ascension"),
-                                                ("ngd_time_stop", "p_timestop"), ("ngd_starfall", "p_starfall"), ("ngd_open_rift", "p_rift") })
+                                                ("ngd_time_stop", "p_timestop"), ("ngd_starfall", "p_starfall"), ("ngd_open_rift", "p_rift"),
+                                                ("ngd_instant_guild", "p_guild"), ("ngd_divine_quest", "p_quest"), ("ngd_city_era_up", "p_city_era") })
                 PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateGodPowerButton(id, Sprite("ngd/" + icon)), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_era_forward", () => ShiftEra(+1), Sprite("ngd/era_forward")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_era_back", () => ShiftEra(-1), Sprite("ngd/era_back")), tab);
@@ -140,6 +146,7 @@ namespace NgaodaraPack
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_skilltree_btn",
                 () => SkillTreeWindow.Open(SelectedUnit.isSet() ? SelectedUnit.unit : EditorTabs.Target), Sprite("ngd/skilltree")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_jianghu_btn", JianghuUI.OpenWindow, Sprite("ngd/jianghu")), tab);
+            PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_realm_btn", RealmUI.Open, Sprite("ngd/realm")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_chronicle_btn", Legends.OpenChronicle, Sprite("ngd/chronicle")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_open_menu", GodMenu.OpenForSelected, Sprite("ngd/menu")), tab);
             PowerButtonCreator.AddButtonToTab(PowerButtonCreator.CreateSimpleButton("ngd_toggle_auto",

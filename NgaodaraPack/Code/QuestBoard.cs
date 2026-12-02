@@ -120,7 +120,7 @@ namespace NgaodaraPack
 
         static void Assign(City c, Q q, HashSet<long> busy)
         {
-            var cands = Forge.Residents(c).Where(a => NgdData.GetRank(a) >= q.Rank && a.isAdult() && !a.isKing() && !busy.Contains(a.getID()) && a.getHealthRatio() > 0.5f && !Cult.IsCultist(a))
+            var cands = Forge.Residents(c).Where(a => NgdData.GetRank(a) >= q.Rank && Progression.InGuild(a) && a.isAdult() && !a.isKing() && !busy.Contains(a.getID()) && a.getHealthRatio() > 0.5f && !Cult.IsCultist(a))
                                           .OrderBy(a => Math.Abs(NgdData.GetRank(a) - q.Rank)).ThenBy(_ => UnityEngine.Random.value).ToList();
             int size = q.Type == "gather" ? 1 : q.Type == "escort" ? 3 : q.Type == "explore" || q.Type == "rift" ? 4 : 2;
             if (cands.Count == 0) return;

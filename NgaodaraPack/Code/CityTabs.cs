@@ -27,7 +27,7 @@ namespace NgaodaraPack
         static int _step = 100;
         static readonly Dictionary<int, SimpleButton> _stepBtns = new Dictionary<int, SimpleButton>();
         static readonly Dictionary<string, Text> _amounts = new Dictionary<string, Text>();
-        static Text _stockHeader, _govHeader, _forgeHeader, _forgeSet, _forgeRelic;
+        static Text _stockHeader, _govHeader, _forgeHeader, _forgeSet, _forgeRelic, _bmText;
         static Text _lnPop, _lnGold, _lnFood;
         static Text _lnEra, _lnResearch, _lnGovGold, _lnDebt, _lnCrisis, _lnGuild, _lnCult, _govHq;
         static Text _lnForgeEra, _lnForge, _lnHero, _lnNext, _lnWielder;
@@ -271,6 +271,19 @@ namespace NgaodaraPack
             var r2 = EditorTabs.Row(g2, 24);
             NgdUi.Paint(Big(r2, "ngd_forge_craft_relic", () => Report(Forge.CraftRelic(_city, out var h, out var it), h, it), false), Tone.Gold);
             Big(r2, "ngd_forge_fill_relic", () => Fill(Forge.RelicCost));
+
+            EditorTabs.Section(p, "ngd_bm_sec");
+            var g3 = NgdUi.Group(p);
+            _bmText = EditorTabs.Txt(g3, W, 12, 8, TextAnchor.UpperLeft);
+            var r3 = EditorTabs.Row(g3, 24);
+            NgdUi.Paint(Big(r3, "ngd_bm_give", () =>
+            {
+                var o = GearPlus.Offers(_city);
+                var hero = Forge.Residents(_city).Where(Progression.Official).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
+                if (o.Count == 0 || hero == null) { EditorTabs.Toast("✖ " + LM.Get("ngd_bm_nothing")); return; }
+                if (GearPlus.Buy(hero, o[0].kind, o[0].id, _city)) { o.RemoveAt(0); _city.data.set("ngd_bm", string.Join(";", o.Select(x => x.kind + ":" + x.id + ":" + x.price))); }
+            }, false), Tone.Purple);
+            Big(r3, "ngd_bm_restock", () => GearPlus.Restock(_city));
         }
 
         static void Fill((string id, int n)[] cost)
@@ -335,6 +348,15 @@ namespace NgaodaraPack
                 SetBlock(_forgeSet, (Forge.HasForge(c) ? "" : "<color=#ff8a8a>" + LM.Get("ngd_forge_no_forge") + "</color>\n") + Forge.CostText(c, Forge.SetCost));
                 SetIfChanged(_lnWielder, hr != null ? hr.getName() : "<color=#888888>-</color>");
                 SetBlock(_forgeRelic, Forge.CostText(c, Forge.RelicCost));
+                if (_bmText != null)
+                {
+                    var offers = GearPlus.Offers(c);
+                    SetBlock(_bmText, !GearPlus.HasBlackMarket(c) ? "<color=#a8a8a0>" + LM.Get("ngd_bm_closed") + "</color>"
+                        : offers.Count == 0 ? "<color=#a8a8a0>" + LM.Get("ngd_bm_empty") + "</color>"
+                        : string.Join("\n", offers.Select(o => "• " + (o.kind == "rune" ? GearPlus.RuneName(o.id) + " <color=#a8a8a0>(" + LM.Get("ngd_bm_kind_rune") + ")</color>"
+                                                                   : LM.Get("item_" + o.id) + (o.kind == "cursed" ? " <color=#c58cff>(" + LM.Get("ngd_bm_kind_cursed") + ")</color>" : " <color=#ffd76a>(" + LM.Get("ngd_bm_kind_relic") + ")</color>"))
+                                                            + "  <color=#ffd76a>" + o.price + "G</color>")));
+                }
             }
             if (_govHeader != null)
             {

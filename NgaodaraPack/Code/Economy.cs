@@ -110,6 +110,9 @@ namespace NgaodaraPack
                 Safe("guild_build", () => GuildSystem.EnsureGuildBuildings(cities));
                 Safe("forge", () => Forge.MonthlyTick(cities));
                 Safe("refine", () => Refine.MonthlyTick(cities));
+                Safe("gearplus", () => GearPlus.MonthlyTick(cities));
+                Safe("caravans", () => Caravans.MonthlyTick(cities));
+                Safe("realm", () => { Realm.MonthlyTick(); Realm.BreakTreatiesAtWar(); });
                 Safe("jianghu", () => Jianghu.MonthlyTick(cities));
                 Safe("companions", Companions.MonthlyTick);
                 Safe("questboard", () => QuestBoard.MonthlyTick(cities));
@@ -357,6 +360,7 @@ namespace NgaodaraPack
             m -= Cult.LoyaltyPenalty(c);                               // ลัทธิแทรกซึม
             m += Math.Min(5, Get(c, "nobles"));                        // ขุนนางระดับปรมาจารย์ช่วยปกครอง
             if (c.kingdom.hasKing()) m += Mathf.Clamp((NgdData.GetStat(c.kingdom.king, 6) - 10) / 3, -5, 8); // บารมีกษัตริย์
+            m += Realm.LoyaltyBonus(c.kingdom);                         // เสถียรภาพอาณาจักร
             return m;
         }
     }

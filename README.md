@@ -6,6 +6,40 @@ Fully playable in **Thai** and **English**.
 
 ![City through the eras](docs/city_eras.png)
 
+## What's new in v1.0.0 (Final)
+- **Guild cards**
+  - Anyone can awaken a rank in battle, but it is *unofficial* (grey badge).
+  - Registering at the city's Adventurer Guild grants a guild card and an official rank.
+  - Only card holders enter the Hall of Fame and city star rankings, take guild quests and join monster hunts.
+  - Cities with 10+ people build a real guild hall.
+- **Royal Court (politics)**
+  - Every kingdom has a treasury and a stability score (0-100) that affects the loyalty of its cities.
+  - A noble council of the strongest city leaders, each with their own loyalty.
+  - Coups and breakaway cities, crown heirs, trade treaties and royal marriage alliances.
+  - A new Royal Court window shows it all.
+- **Gear, round 2**
+  - Racial sets for humans, elves, dwarves and orcs (6 pieces each, with a 4- and 6-piece bonus).
+  - 8 cursed items: huge power, but they shorten your life and drain your health every month.
+  - 8 runes with 2 sockets and 8 two-element combos (Firestorm, Frost Thunder, Plague and more).
+  - A black market in big guild cities, restocked every year.
+  - Legendary smiths who give the weapons they forge a name of their own.
+  - 12 new divine weapons, 32 in total.
+- **Master and disciple**
+  - Rank S+ sect masters take one personal disciple, who gains EXP every month and may learn the master's manuals.
+  - When the disciple catches up, they "surpass the master" and graduate.
+  - A disciple is first in line to inherit their master's weapon power.
+- **New god powers:** Instant Guild, Divine Quest (x3 reward) and City Era Up.
+- **Living world**
+  - Trade caravans travel the map between cities and allied kingdoms. Bandits may rob them, which posts a guild quest.
+  - Cities put gold bounties on nearby high-rank monsters.
+  - Rivers flow from the hills to the sea, plus a new "Realistic" world template.
+- **Thai for the whole game:** about 3,800 of the game's own untranslated texts are now in Thai.
+- **Polish**
+  - Redesigned Skill Tree page.
+  - Less news spam.
+  - Guild status shown in the city window.
+  - World Creator now gives starting prodigies instead of ranked heroes.
+
 ## What's new in v0.7.0
 - **Sect Wars**
   - Righteous and unorthodox sects build up grudges through duels and rivalry, and eventually go to war.
@@ -17,10 +51,6 @@ Fully playable in **Thai** and **English**.
   - Each weapon level adds +6% damage; from +7 up it also adds health. Each armor level adds +5% health and +2 armor.
   - The success chance drops with every level, and from +7 a failure drops the weapon one level.
   - Cities with a Divine Forge refine their best hero's weapon for gold. The armory tab has a god button to refine or reset.
-- **Master and disciple**
-  - Rank S+ sect masters take one personal disciple, who gains EXP every month and may learn the master's manuals.
-  - When the disciple catches up, they "surpass the master" and graduate.
-  - A disciple is first in line to inherit their master's weapon power.
 - **Weapon souls**
   - Weapons absorb the souls of enemies they kill: +1% damage per 50 souls, up to +25%.
   - There are 5 awakening titles, from Bloodied to Thousand-Soul Relic.
@@ -31,7 +61,6 @@ Fully playable in **Thai** and **English**.
   - Inner energy grows more slowly.
   - Elite fighters rarely die in battle.
 - **Fixes**
-  - Citizens get a rank only by registering at their city's Adventurer Guild. Cities with 10+ people build a guild, which is now cheap and needs no metal.
   - Sect masters no longer flip back and forth every month.
   - Poor cities no longer loop through bank loans and defaults.
   - The Martial World window buttons now fit the window.
@@ -81,7 +110,7 @@ Fully playable in **Thai** and **English**.
 
 **Gear**
 - 20 divine sets × 6 pieces, each with a full-set effect and a set skill.
-- 20 divine weapons, each unique in the world and with its own skill.
+- 32 divine weapons, each unique in the world and with its own skill.
 - City **Divine Forge**: cities stockpile huge amounts of resources to forge gear for their best hero.
 
 ![Divine Forge](docs/divine_forge.png)

@@ -156,7 +156,7 @@ namespace NgaodaraPack
             a.name_templates = new List<string>();
         }
 
-        static EquipmentAsset Make(string id, string template, bool weapon, Rarity q, int value)
+        internal static EquipmentAsset Make(string id, string template, bool weapon, Rarity q, int value)
         {
             try
             {
@@ -238,6 +238,7 @@ namespace NgaodaraPack
             else if (rank == 2) EquipMaterial(a, 1);
             else if (rank == 3) EquipMaterial(a, 2);
             else EquipMaterial(a, 3);   // เซ็ตเทพไม่แจกฟรีแล้ว: ต้องหลอมที่โรงตีเหล็ก (Forge) หรือได้จากรอยแยก
+            GearPlus.OnRankUp(a, rank);   // แรงค์ B+: ชุดเผ่าตัวเอง
         }
 
         // ---------- นับเซ็ต · ธาตุ ----------

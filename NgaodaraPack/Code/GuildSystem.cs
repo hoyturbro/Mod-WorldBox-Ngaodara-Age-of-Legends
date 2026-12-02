@@ -141,13 +141,13 @@ namespace NgaodaraPack
         {
             if (!_members.TryGetValue(city.getID(), out var people)) return;
             int adventurers = 0;
-            foreach (var a in people) if (NgdData.GetRank(a) >= 0) adventurers++;
+            foreach (var a in people) if (Progression.InGuild(a)) adventurers++;
             // กิลด์ยิ่งดังยิ่งดึงดูดนักผจญภัย: 10% ของเมือง (ทองแดง) → 27% (ดารา)
             int cap = Math.Max(2, people.Count * (3 + GuildTier(city)) / 30);
             if (adventurers >= cap) return;
             foreach (var a in people)
             {
-                bool joinable = NgdData.GetRank(a) < 0 || NgdData.GetClass(a) == "freelancer" || string.IsNullOrEmpty(NgdData.GetClass(a));
+                bool joinable = !Progression.InGuild(a);   // ยังไม่มีบัตรกิลด์ (มีแรงค์ไม่เป็นทางการก็มาลงทะเบียนได้)
                 if (!joinable || Progression.InGuild(a) || !a.isAdult() || a.isKing() || a.isCityLeader()) continue;
                 a.data.get("ngd_guild_choice", out int choice, 0);   // 0 = ยังไม่ตัดสินใจ · 1 = อยากเข้า · 2 = ไม่เข้ากิลด์
                 if (choice == 0) { choice = UnityEngine.Random.value < 0.7f ? 1 : 2; a.data.set("ngd_guild_choice", choice); }
@@ -216,7 +216,7 @@ namespace NgaodaraPack
             if (!_members.TryGetValue(city.getID(), out var people)) return;
             var cands = new List<Actor>();
             foreach (var a in people)
-                if (NgdData.GetRank(a) >= 0 && a.isAdult() && !a.isKing() && !Cult.IsCultist(a) && a != target && a.getHealthRatio() > 0.6f) cands.Add(a);
+                if (NgdData.GetRank(a) >= 0 && Progression.InGuild(a) && a.isAdult() && !a.isKing() && !Cult.IsCultist(a) && a != target && a.getHealthRatio() > 0.6f) cands.Add(a);
             if (cands.Count == 0) return;
             // ปาร์ตี้: เรียงจากแรงค์ใกล้มอนที่สุด (ไม่ส่งเด็กใหม่ไปตายกับมอนแรงค์สูง)
             cands.Sort((x, y) => Math.Abs(NgdData.PowerLevel(x) - mr * 12).CompareTo(Math.Abs(NgdData.PowerLevel(y) - mr * 12)));

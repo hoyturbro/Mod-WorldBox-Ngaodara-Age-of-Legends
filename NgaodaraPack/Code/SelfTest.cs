@@ -234,6 +234,17 @@ namespace NgaodaraPack
             ArtProbe.Weapons(NgdMod.ModFolder);
             var cities = World.world.cities.Where(c => c != null && c.isAlive()).ToList();
             W($"world year={Eras.WorldYear()} era={Eras.WorldEra()} cities={cities.Count} units={CountUnits()} guilds={cities.Count(GuildSystem.HasGuild)}");
+            try
+            {   // ข้อความของเกมที่ยังไม่มีอักษรไทย (ภาษาไทยของเกมแปลไม่ครบ) → ไฟล์สำหรับแปลเติม
+                var lt = LocalizedTextManager.instance._localized_text;
+                var miss = lt.Where(kv => !kv.Key.StartsWith("ngd_") && !string.IsNullOrEmpty(kv.Value) && !kv.Value.Any(ch => ch >= (char)0x0E00 && ch <= (char)0x0E7F) && kv.Value.Any(char.IsLetter))
+                             .ToDictionary(kv => kv.Key, kv => kv.Value);
+                string Esc(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "\\n").Replace("\t", "\\t");
+                var parts = miss.Select(kv => "  \"" + Esc(kv.Key) + "\": \"" + Esc(kv.Value) + "\"");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(OutDir, "vanilla_untranslated.json"), "{\n" + string.Join(",\n", parts) + "\n}\n", new System.Text.UTF8Encoding(false));
+                W($"language={LocalizedTextManager.instance.language} strings={lt.Count} untranslated={miss.Count}");
+            }
+            catch (Exception e) { W("language dump: " + e.Message); }
             W("ranks " + Hist());
             foreach (var iid in AssetManager.items.list.Where(x => x.equipment_type == EquipmentType.Weapon && !x.id.StartsWith("ngd")).Take(4).Select(x => x.id)
                          .Concat(new[] { "ngd_starfall_blade", "ngd_set_fire_weapon" }))
@@ -412,7 +423,7 @@ namespace NgaodaraPack
             {
                 var bad = Arsenal.Relics.Where(r => AssetManager.items.get(r.Id) == null || AssetManager.items.get(r.Id).gameplay_sprites == null || AssetManager.items.get(r.Id).gameplay_sprites.Length == 0).Select(r => r.Id).ToList();
                 W($"  relics {Arsenal.Relics.Count} bad: " + string.Join(",", bad));
-                return Arsenal.Relics.Count == 20 && bad.Count == 0;
+                return Arsenal.Relics.Count == 32 && bad.Count == 0;
             });
             Check("gear.full_set_effect", () =>
             {
@@ -611,12 +622,77 @@ namespace NgaodaraPack
                     int eligible = allc.Count(c => c.getPopulationPeople() >= GuildSystem.MinPopulation);
                     Check("guild.auto_build", () => { W($"  guild sites {sites} (made {made}) / eligible {eligible}"); return eligible == 0 || sites > 0 || made > 0; });   // รายการอาคารอัปเดตเฟรมถัดไป: นับจากที่ tryToBuild สำเร็จด้วย
                 }
+                // ---- Final: พลังเทพ · การเมือง · อุปกรณ์ใหม่ · คาราวาน · แม่น้ำ
+                {
+                    var allc2 = World.world.cities.Where(c => c != null && c.isAlive()).ToList();
+                    // สร้างกิลด์ทันที: ลองหลายเมือง (เมืองแน่นมากอาจไม่มีที่)
+                    var tried = new List<string>(); bool okg = false;
+                    foreach (var ng in allc2.Where(c => !GuildSystem.HasGuild(c)).Take(6))
+                    {
+                        okg = GodPowers2.InstantGuild(ng.getTile(false), "ngd_instant_guild");
+                        tried.Add(ng.name + (okg ? ":ok" : ":full"));
+                        if (okg) break;
+                    }
+                    if (tried.Count > 0) Check("final.instant_guild", () => { W("  instant guild " + string.Join(" ", tried)); return okg; });
+                    // คำแปลไทยของเกมเดิม (มอดเติมให้)
+                    Check("final.thai_vanilla", () => { string v = LocalizedTextManager.instance._localized_text.TryGetValue("tab_all_subspecies", out var s) ? s : ""; W("  tab_all_subspecies = " + v); return v.Any(ch => ch >= (char)0x0E00 && ch <= (char)0x0E7F); });
+                    var gc = allc2.FirstOrDefault(GuildSystem.HasGuild);
+                    if (gc != null)
+                    {
+                        int before = QuestBoard.Load(gc).Count;
+                        bool okq = GodPowers2.DivineQuest(gc.getTile(false), "ngd_divine_quest");
+                        Check("final.divine_quest", () => okq && QuestBoard.Load(gc).Any(q => q.Note == "divine"));
+                    }
+                    var ec = allc2.FirstOrDefault(c => Eras.CityEra(c) < Eras.WorldEra() + 1 && Eras.CityEra(c) < Eras.ResearchNeeded.Length - 1);
+                    if (ec != null) { int era0 = Eras.CityEra(ec); GodPowers2.CityEraUp(ec.getTile(false), "ngd_city_era_up"); Check("final.city_era_up", () => Eras.CityEra(ec) > era0); }
+                    Realm.MonthlyTick();
+                    var k0 = Realm.Kingdoms().FirstOrDefault();
+                    Check("final.realm", () => { if (k0 == null) return true; W($"  realm {k0.name} treasury={Realm.Treasury(k0)} stability={Realm.Stability(k0)} nobles={Realm.Nobles(k0).Count}"); return Realm.Stability(k0) >= 0 && Realm.Stability(k0) <= 100; });
+                    try { RealmUI.Open(); Check("final.realm_window", () => true); ScrollWindow.hideAllEvent(false); } catch (Exception e) { Check("final.realm_window", () => { W("  " + e.Message); return false; }); }
+                    Check("final.items_registered", () => GearPlus.Races.All(r => AssetManager.items.get(GearPlus.RaceId(r, "weapon")) != null)
+                                                         && GearPlus.CursedItems.All(c => AssetManager.items.get(c.Id) != null)
+                                                         && AssetManager.items.get("ngd_samsara_staff") != null);
+                    var hero = civs.FirstOrDefault(x => x.isAlive() && x.isAdult() && x != A);
+                    if (hero != null)
+                    {
+                        if (NgdData.GetRank(hero) < 5) { Progression.Awaken(hero, true); NgdData.SetRank(hero, 5); }
+                        GearPlus.ClearRunes(hero);
+                        GearPlus.Socket(hero, "fire"); GearPlus.Socket(hero, "wind");
+                        Check("final.rune_combo", () => GearPlus.ComboKey(hero) == "fire+wind");
+                        GearPlus.ClearRunes(hero);
+                        bool eq = Gear.Equip(hero, "ngd_cursed_shroud");
+                        Check("final.cursed_equip", () => eq && GearPlus.CursedCount(hero) == 1);
+                        Gear.Equip(hero, "ngd_mat_iron_armor");
+                        bool rc = Gear.Equip(hero, GearPlus.RaceId("human", "armor"));
+                        Check("final.race_equip", () => rc && GearPlus.RacePieces(hero, "human") >= 1);
+                    }
+                    if (gc != null)
+                    {
+                        GearPlus.Restock(gc);
+                        Check("final.black_market", () => { var o = GearPlus.Offers(gc); W("  black market offers " + o.Count); return o.Count >= 3; });
+                    }
+                    var two = Realm.Kingdoms().Select(k => k.getCities().Where(c => c != null && c.isAlive()).ToList()).FirstOrDefault(l => l.Count >= 2);
+                    if (two != null)
+                    {
+                        var cv = Caravans.Spawn(two[0], two[1]) ?? Caravans.Spawn(two[1], two[0]);
+                        if (cv != null) { cv.Checked = true; Caravans.Advance(cv.Dur * 1.1f); Check("final.caravan_arrives", () => !Caravans.Active.Contains(cv)); }
+                        else W("  caravan: cities too close/far (skip)");
+                    }
+                    int rv = Rivers.Carve(1);
+                    Check("final.rivers", () => { W("  rivers carved " + rv); return rv >= 0; });
+                }
                 // กระดานภารกิจมีเฉพาะเมืองที่สร้างกิลด์แล้ว
                 var qc = World.world.cities.Where(c => c != null && c.isAlive()).FirstOrDefault(GuildSystem.HasGuild);
                 W("  guild cities: " + World.world.cities.Count(c => c != null && c.isAlive() && GuildSystem.HasGuild(c)) + "/" + World.world.cities.Count(c => c != null && c.isAlive()));
                 // กฎ: ชาวเมืองได้แรงค์ผ่านกิลด์เท่านั้น (ฆ่าศัตรูเองไม่ได้แรงค์)
                 var nr = Civs().FirstOrDefault(x => x.isAdult() && NgdData.GetRank(x) < 0);
-                if (nr != null) { Progression.AddExp(nr, 500); Check("guild.rank_only_via_guild", () => NgdData.GetRank(nr) < 0); }
+                if (nr != null)
+                {
+                    Progression.AddExp(nr, 500);
+                    bool unoff = NgdData.GetRank(nr) >= 0 && !Progression.Official(nr);
+                    Progression.Awaken(nr, true);   // ลงทะเบียนกิลด์ = ได้บัตร
+                    Check("guild.card_makes_official", () => { W("  combat rank unofficial=" + unoff + " after card official=" + Progression.Official(nr)); return unoff && Progression.Official(nr); });
+                }
                 if (qc == null) W("  no guild city (skip quest checks)");
                 if (qc != null)
                 {
@@ -734,7 +810,7 @@ namespace NgaodaraPack
             Check("progress.exp_levels", () =>
             {
                 int s0 = NgdData.GetStar(B), r0 = NgdData.GetRank(B);
-                Progression.AddExp(B, 5000);
+                Progression.AddExp(B, Balance.ExpToNext(NgdData.GetRank(B) * 12 + NgdData.GetStar(B)) + 10);   // พอขึ้น 1 ดาวทุกแรงค์
                 W($"  B {r0}/{s0} -> {NgdData.GetRank(B)}/{NgdData.GetStar(B)} exp={NgdData.GetExp(B)}");
                 return NgdData.GetStar(B) > s0 || NgdData.GetRank(B) > r0;
             });

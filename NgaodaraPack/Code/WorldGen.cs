@@ -30,6 +30,7 @@ namespace NgaodaraPack
             ("ngd_world_archipelago", "islands", v => { }),
             ("ngd_world_highlands", "continent", v => { v.high_ground = true; v.add_mountain_edges = true; v.random_shapes_amount = 5; }),
             ("ngd_world_lakeland", "continent", v => { v.add_center_lake = true; v.low_ground = true; v.random_shapes_amount = 6; }),
+            ("ngd_world_realistic", "continent", v => { v.random_shapes_amount = 6; v.center_gradient_mountains = true; v.add_mountain_edges = true; v.ring_effect = false; }),
         };
         static readonly string[] Sizes = { "standard", "large", "huge", "gigantic", "ngd_colossal" };
         public static readonly string[] MainRaces = { "human", "elf", "orc", "dwarf" };
@@ -247,6 +248,7 @@ namespace NgaodaraPack
         {
             _pending = false;
             var report = new List<string>();
+            try { report.Add("rivers=" + Rivers.Carve(Rivers.CountFor(Template))); } catch (Exception e) { NgdMod.LogOnce("rivers: " + e.Message); }
             try
             {
                 Eras.YearOffset = Eras.StartYear[Mathf.Clamp(StartEra, 0, Eras.Ids.Length - 1)] - (Eras.WorldYear() - Eras.YearOffset);

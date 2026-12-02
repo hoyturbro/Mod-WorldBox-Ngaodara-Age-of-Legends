@@ -159,6 +159,7 @@ namespace NgaodaraPack
             if (!free) Pay(c, SetCost);
             if (!Gear.Equip(hero, item)) return "ngd_forge_fail";
             hero.setStatsDirty();
+            if (item.EndsWith("_weapon")) GearPlus.MaybeName(hero, c, 0.3f);   // ช่างตำนานอาจตั้งนามอาวุธ
             Crafted++;
             Legends.Record(string.Format(LM.Get("ngd_news_forge_set"), c.name, LM.Get("item_" + item), hero.getName()), hero, c);
             return null;
@@ -179,6 +180,7 @@ namespace NgaodaraPack
             if (!free && !CanAfford(c, RelicCost)) return "ngd_forge_no_res";
             if (!free) Pay(c, RelicCost);
             if (!Arsenal.Give(hero, item)) return "ngd_forge_fail";
+            GearPlus.MaybeName(hero, c, 0.5f);
             Crafted++;
             string text = string.Format(LM.Get("ngd_news_forge_relic"), c.name, LM.Get("item_" + item), hero.getName());
             Legends.Record(text, hero, c);

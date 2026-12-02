@@ -81,7 +81,8 @@ namespace NgaodaraPack
                     sr.transform.localScale = new Vector3(sc, sc, 1f);
                     float h = Mathf.Max(0.6f, a.current_scale.y * 10f) * 0.8f + size * 0.6f;
                     sr.transform.position = new Vector3(a.current_position.x, a.current_position.y + h, -5f);
-                    sr.color = Rifts.IsBoss(a) ? new Color(1f, 0.55f, 0.55f, 0.95f) : new Color(1f, 1f, 1f, 0.85f);
+                    sr.color = Rifts.IsBoss(a) ? new Color(1f, 0.55f, 0.55f, 0.95f)
+                             : Progression.Official(a) ? new Color(1f, 1f, 1f, 0.85f) : new Color(0.62f, 0.62f, 0.66f, 0.6f);   // ไม่มีบัตรกิลด์ = จาง
                     if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);
                     if (n >= MaxBadges) break;
                 }

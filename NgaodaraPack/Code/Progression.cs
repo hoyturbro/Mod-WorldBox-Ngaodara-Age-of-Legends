@@ -36,8 +36,11 @@ namespace NgaodaraPack
         {
             if (NgdData.GetRank(a) >= 0)
             {   // นักผจญภัยอิสระ/ไม่มีอาชีพ มาเข้ากิลด์ทีหลัง: ได้อาชีพกิลด์
-                if (viaGuild && (string.IsNullOrEmpty(NgdData.GetClass(a)) || NgdData.GetClass(a) == "freelancer"))
-                { NgdData.SetClass(a, Classes.Pick(a).Id); a.data.set("ngd_guild", true); }
+                if (viaGuild)
+                {
+                    if (string.IsNullOrEmpty(NgdData.GetClass(a)) || NgdData.GetClass(a) == "freelancer") NgdData.SetClass(a, Classes.Pick(a).Id);
+                    a.data.set("ngd_guild", true);   // ได้บัตรกิลด์ = แรงค์เป็นทางการ
+                }
                 return;
             }
             NgdData.EnsureStats(a);
@@ -53,16 +56,14 @@ namespace NgaodaraPack
         }
 
         public static bool InGuild(Actor a) { a.data.get("ngd_guild", out bool v, false); return v; }
+        /// <summary>มีบัตรกิลด์ = แรงค์เป็นทางการ (ติดอันดับ/รับเควสกิลด์ได้) · สิ่งมีชีวิตที่ไม่ใช่ชาวเมือง (มอน/บอส) นับเป็นทางการเสมอ</summary>
+        public static bool Official(Actor a) => a != null && NgdData.GetRank(a) >= 0 && (InGuild(a) || a.kingdom == null || !a.kingdom.isCiv());
 
         public static void AddExp(Actor a, int amount)
         {
             if (a == null || !a.isAlive()) return;
-            if (NgdData.GetRank(a) < 0)
-            {
-                // ชาวเมือง (อารยธรรม) ได้แรงค์ผ่านการลงทะเบียนที่กิลด์เท่านั้น · สิ่งมีชีวิตอื่นตื่นพลังจากการต่อสู้ได้
-                if (a.kingdom != null && a.kingdom.isCiv()) return;
-                Awaken(a, false);
-            }
+            // ตื่นพลังจากการต่อสู้ได้ทุกคน แต่ชาวเมืองจะเป็น "แรงค์ไม่เป็นทางการ" จนกว่าจะมีบัตรกิลด์ (ลงทะเบียนที่กิลด์)
+            if (NgdData.GetRank(a) < 0) Awaken(a, false);
             if (NgdData.IsGenius(a)) amount *= 2;
             int exp = NgdData.GetExp(a) + amount;
             // ขึ้นดาวได้หลายดาวในครั้งเดียวถ้า EXP เยอะ แต่หยุดที่ดาว 12 (ต้องทะลวง)

@@ -25,7 +25,7 @@ namespace NgaodaraPack
                 Actor best = null; long bestCp = -1;
                 foreach (var a in people)
                 {
-                    if (!a.isAlive() || NgdData.GetRank(a) < 0) continue;
+                    if (!a.isAlive() || !Progression.Official(a)) continue;   // จัดอันดับเฉพาะผู้มีบัตรกิลด์
                     long cp = NgdData.CombatPower(a);
                     all.Add((a, cp));
                     if (cp > bestCp) { bestCp = cp; best = a; }

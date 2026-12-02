@@ -61,6 +61,7 @@ namespace NgaodaraPack
                 SkillTree.ApplyPassives(a, s);
                 Jianghu.Apply(a, s);
                 Refine.Apply(a, s);
+                GearPlus.Apply(a, s);
                 int rk = NgdData.GetRank(a);
                 if (rk >= 0) s["lifespan"] += Balance.LifespanBonus[Math.Min(rk, Balance.LifespanBonus.Length - 1)];   // ยิ่งแกร่งยิ่งอายุยืน
                 // ขนาดตัวโตตามขั้นพลัง (G12 ≈ +20%) อาชีพสายร่างใหญ่ +5% บอส +30%

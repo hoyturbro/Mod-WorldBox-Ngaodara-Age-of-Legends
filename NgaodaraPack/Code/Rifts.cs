@@ -179,7 +179,7 @@ namespace NgaodaraPack
                 dead.data.set("ngd_boss", false);
                 dead.data.get("ngd_calamity", out bool calamity, false);
                 if (calamity) Calamity.OnSlain(killer);          // มหันตภัย: เซ็ตดาราครบชุด
-                else { Arsenal.Give(killer); Gear.Equip(killer, Gear.RandomArmorPiece()); }   // บอส: อาวุธเทพ + ชิ้นเกราะ (ไม่ทับอาวุธ)
+                else { Arsenal.Give(killer); Gear.Equip(killer, Gear.RandomArmorPiece()); GearPlus.OnBossSlain(killer); }   // บอส: อาวุธเทพ + ชิ้นเกราะ + รูน/ของต้องสาป
                 Progression.AddExp(killer, 200 + NgdData.GetRank(dead) * 120);
                 Legends.AddDeed(killer, 5);
                 Legends.GrantTitle(killer);

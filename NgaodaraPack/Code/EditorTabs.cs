@@ -56,7 +56,7 @@ namespace NgaodaraPack
         // ---------- อ้างอิง UI ----------
         static Text _statsHeader, _armoryHeader, _divineHeader, _applyLabel;
         static Text _lnHp, _lnCp, _lnLv, _lnPts, _lnAge, _lnLvBonus, _lnUnsaved;
-        static Text _lnRefine, _lnRefineA;
+        static Text _lnRefine, _lnRefineA, _lnRunes;
         static Text _lnWeapon, _lnSet, _lnDivHp, _lnDivExp, _divTags, _petInfo;
         static Image _badge;
         static readonly TextInput[] _inputs = new TextInput[7];
@@ -387,6 +387,51 @@ namespace NgaodaraPack
                     NgdUi.Paint(b, Tone.Dark);
                 }
             }
+
+            // ---- ชุดเผ่า
+            Section(p, "ngd_sec_race_sets");
+            var grc = NgdUi.Group(p);
+            foreach (var race in GearPlus.Races)
+            {
+                var rc = race;
+                var r = Row(grc, 22);
+                var nm = Txt(r, 64, 20, 8, TextAnchor.MiddleLeft);
+                nm.text = "<b><color=#ffd76a>" + LM.Get("ngd_race_set_" + rc) + "</color></b>";
+                NgdUi.Fit1(nm, 8);
+                foreach (var piece in Gear.Pieces)
+                {
+                    var itemId = GearPlus.RaceId(rc, piece);
+                    var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, r);
+                    b.Setup(() => Act(() => Gear.Equip(_target, itemId), "item_" + itemId), SpriteTextureLoader.getSprite("ui/Icons/items/icon_" + itemId), null, new Vector2(20, 20));
+                    b.TipButton.SetTextTooltip(() => LM.Get("item_" + itemId), () => LM.Get(itemId + "_description"), true);
+                    NgdUi.Paint(b, Tone.Dark);
+                }
+            }
+
+            // ---- ของต้องสาป
+            Section(p, "ngd_sec_cursed");
+            var gcu = NgdUi.Group(p);
+            var cr = Row(gcu, 24);
+            foreach (var cu in GearPlus.CursedItems)
+            {
+                var cid = cu.Id;
+                var b = UnityEngine.Object.Instantiate(SimpleButton.Prefab, cr);
+                b.Setup(() => Act(() => Gear.Equip(_target, cid), "item_" + cid), SpriteTextureLoader.getSprite("ui/Icons/items/icon_" + cid), null, new Vector2(23, 23));
+                b.TipButton.SetTextTooltip(() => LM.Get("item_" + cid), () => LM.Get(cid + "_description"), true);
+                NgdUi.Paint(b, Tone.Purple);
+            }
+
+            // ---- รูน
+            Section(p, "ngd_sec_runes");
+            var gru = NgdUi.Group(p);
+            var rr2 = Row(gru, 24);
+            foreach (var ru in GearPlus.RuneList)
+            {
+                var rid = ru.Id;
+                NgdUi.Paint(IconBtn(rr2, "rune_" + rid, 23, "ngd_rune_" + rid, () => Act(() => GearPlus.Socket(_target, rid, true), "ngd_rune_" + rid)), Tone.Dark);
+            }
+            NgdUi.Paint(IconBtn(rr2, "ui_i_warn", 23, "ngd_rune_clear", () => Act(() => GearPlus.ClearRunes(_target), "ngd_rune_clear")), Tone.Red);
+            _lnRunes = Txt(gru, W, 12, 8, TextAnchor.MiddleLeft);
 
             Section(p, "ngd_sec_materials");
             var gm = NgdUi.Group(p);
@@ -724,7 +769,9 @@ namespace NgaodaraPack
             var c = Classes.Get(_draft.Cls);
             string col = r >= 0 ? NgdData.RankColors[r] : "#cccccc";
             _statsHeader.text = "<b>" + Legends.FullName(a) + "</b>\n"
-                + (r >= 0 ? "<color=" + col + "><b>" + NgdData.RankNames[r] + " " + _draft.Star + "★</b></color>" : "<color=#aaaaaa>" + LM.Get("ngd_no_rank") + "</color>")
+                + (r >= 0 ? "<color=" + col + "><b>" + NgdData.RankNames[r] + " " + _draft.Star + "★</b></color>"
+                            + (Progression.Official(_target) ? "  <color=#9aff9a>" + LM.Get("ngd_guild_card") + "</color>" : "  <color=#a8a8a0>" + LM.Get("ngd_unofficial") + "</color>")
+                          : "<color=#aaaaaa>" + LM.Get("ngd_no_rank") + "</color>")
                 + "\n" + (c != null ? Classes.TierName(c, Math.Max(0, r)) : "<color=#aaaaaa>" + LM.Get("ngd_no_class") + "</color>")
                 + JianghuLine(a);
             NgdUi.FitRow(_statsHeader, 30);
@@ -797,10 +844,18 @@ namespace NgaodaraPack
             string w = a.equipment?.weapon?.getItem()?.getAsset()?.id;
             if (_lnWeapon != null)
             {
-                _lnWeapon.text = w != null ? LM.Get("item_" + w) + Refine.Tag(a) + Refine.SoulTag(a) : "<color=#888888>-</color>";
+                _lnWeapon.text = w != null ? (GearPlus.WeaponName(a) is string wn ? "<color=#ffd76a>«" + wn + "»</color> " : "") + LM.Get("item_" + w) + Refine.Tag(a) + Refine.SoulTag(a) : "<color=#888888>-</color>";
                 int rl = Refine.Level(a);
                 if (_lnRefine != null) _lnRefine.text = rl >= Refine.Max ? LM.Get("ngd_rf_max")
                     : string.Format(LM.Get("ngd_rf_line"), rl, rl + 1, Mathf.RoundToInt(Refine.Chance[rl] * 100), rl * 6);
+                if (_lnRunes != null)
+                {
+                    var runes = GearPlus.Runes(a); var ck = GearPlus.ComboKey(a);
+                    _lnRunes.text = string.Format(LM.Get("ngd_rune_line"), runes.Count, Math.Max(GearPlus.RuneSlots(a), runes.Count))
+                        + (runes.Count > 0 ? "  " + string.Join(" + ", runes.Select(x => "<color=" + GearPlus.RuneList.First(r => r.Id == x).Color + ">" + GearPlus.RuneName(x) + "</color>")) : "")
+                        + (ck != null ? "  <color=#ffd76a>= " + GearPlus.ComboName(ck) + "</color>" : "")
+                        + (GearPlus.CursedCount(a) > 0 ? "\n<color=#c58cff>" + string.Format(LM.Get("ngd_cu_line"), GearPlus.CursedCount(a)) + "</color>" : "");
+                }
                 int ra = Refine.Level(a, true);
                 if (_lnRefineA != null) _lnRefineA.text = ra >= Refine.Max ? LM.Get("ngd_rf_max")
                     : string.Format(LM.Get("ngd_rf_line_a"), ra, ra + 1, Mathf.RoundToInt(Refine.Chance[ra] * 100), ra * 5);
