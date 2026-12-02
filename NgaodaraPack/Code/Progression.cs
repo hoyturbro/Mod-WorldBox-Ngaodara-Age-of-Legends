@@ -57,7 +57,12 @@ namespace NgaodaraPack
         public static void AddExp(Actor a, int amount)
         {
             if (a == null || !a.isAlive()) return;
-            if (NgdData.GetRank(a) < 0) Awaken(a, false);   // ตื่นพลังจากการต่อสู้ (ไม่ผ่านกิลด์)
+            if (NgdData.GetRank(a) < 0)
+            {
+                // ชาวเมือง (อารยธรรม) ได้แรงค์ผ่านการลงทะเบียนที่กิลด์เท่านั้น · สิ่งมีชีวิตอื่นตื่นพลังจากการต่อสู้ได้
+                if (a.kingdom != null && a.kingdom.isCiv()) return;
+                Awaken(a, false);
+            }
             if (NgdData.IsGenius(a)) amount *= 2;
             int exp = NgdData.GetExp(a) + amount;
             // ขึ้นดาวได้หลายดาวในครั้งเดียวถ้า EXP เยอะ แต่หยุดที่ดาว 12 (ต้องทะลวง)

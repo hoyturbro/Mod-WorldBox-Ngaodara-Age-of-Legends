@@ -159,7 +159,7 @@ namespace NgaodaraPack
         // id, ชนิดภาพ, ประชากรขั้นต่ำ, จำนวนอาคารขั้นต่ำ, ค่าก่อสร้าง (ไม้ หิน โลหะ ทอง), ฐาน (ซ้าย ขวา บน ล่าง)
         static readonly (string id, string kind, int pop, int bld, int[] cost, int[] fund)[] Defs =
         {
-            ("ngd_guild", "guild", 10, 6, new[] { 30, 20, 5, 20 }, new[] { 3, 3, 4, 0 }),
+            ("ngd_guild", "guild", 10, 5, new[] { 15, 5, 0, 0 }, new[] { 2, 2, 3, 0 }),   // ไม่ใช้โลหะ: เมืองยุคแรกต้องสร้างได้ (แรงค์มาจากกิลด์เท่านั้น)
             ("ngd_tavern", "tavern", 15, 5, new[] { 25, 10, 0, 5 }, new[] { 2, 2, 3, 0 }),
             ("ngd_stall", "stall", 12, 4, new[] { 10, 0, 0, 0 }, new[] { 1, 1, 1, 0 }),
             ("ngd_shrine", "shrine", 12, 4, new[] { 10, 10, 0, 0 }, new[] { 1, 1, 1, 0 }),

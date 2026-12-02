@@ -107,6 +107,7 @@ namespace NgaodaraPack
                 Safe("halloffame", () => HallOfFame.MonthlyTick(cities));
                 Safe("calamity", () => Calamity.MonthlyTick(cities));
                 Safe("buildings", () => CityBuildings.MonthlyTick(cities));
+                Safe("guild_build", () => GuildSystem.EnsureGuildBuildings(cities));
                 Safe("forge", () => Forge.MonthlyTick(cities));
                 Safe("refine", () => Refine.MonthlyTick(cities));
                 Safe("jianghu", () => Jianghu.MonthlyTick(cities));

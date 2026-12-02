@@ -527,8 +527,12 @@ namespace NgaodaraPack
                     var bad = Jianghu.Sects.FirstOrDefault(x => x.Align < 0 && Jianghu.HQ(x.Id) != null);
                     if (bad != null)
                     {
-                        foreach (var u in Civs().Where(u => NgdData.GetRank(u) >= 1 && Jianghu.GetSect(u) == "").Take(6).Select((u, i) => (u, i)))
+                        // แรงค์ได้จากกิลด์เท่านั้น → โลกเทสอาจมีฮีโร่น้อย: ให้แรงค์ผู้ใหญ่ 6 คนเอง
+                        foreach (var u in Civs().Where(u => u.isAdult() && Jianghu.GetSect(u) == "").OrderByDescending(NgdData.GetRank).Take(6).Select((u, i) => (u, i)))
+                        {
+                            if (NgdData.GetRank(u.u) < 1) { Progression.Awaken(u.u, true); NgdData.SetRank(u.u, 2); }
                             Jianghu.Join(u.u, u.i % 2 == 0 ? good : bad);
+                        }
                         foreach (var w0 in SectWars.Wars()) SectWars.Peace(w0);
                         var war = SectWars.Declare(bad.Id, good.Id, true);
                         Check("sw.declare", () => war != null && SectWars.AtWar(good.Id) && SectWars.AtWar(bad.Id));
@@ -581,13 +585,28 @@ namespace NgaodaraPack
             }
             // ---------- กระดานภารกิจ ----------
             {
-                var qc = A.getCity();
+                // เมืองคนถึง 10 ต้องได้กิลด์ (สั่งสร้างเองถ้าเกมไม่สร้าง)
+                {
+                    var allc = World.world.cities.Where(c => c != null && c.isAlive()).ToList();
+                    int made = GuildSystem.EnsureGuildBuildings(allc, 1f);
+                    int sites = World.world.buildings.Count(b => b != null && b.isAlive() && b.asset?.id == "ngd_guild");   // รายชื่ออาคารของเมืองอัปเดตเฟรมถัดไป
+                    int eligible = allc.Count(c => c.getPopulationPeople() >= GuildSystem.MinPopulation);
+                    Check("guild.auto_build", () => { W($"  guild sites {sites} (made {made}) / eligible {eligible}"); return eligible == 0 || sites > 0; });
+                }
+                // กระดานภารกิจมีเฉพาะเมืองที่สร้างกิลด์แล้ว
+                var qc = World.world.cities.Where(c => c != null && c.isAlive()).FirstOrDefault(GuildSystem.HasGuild);
+                W("  guild cities: " + World.world.cities.Count(c => c != null && c.isAlive() && GuildSystem.HasGuild(c)) + "/" + World.world.cities.Count(c => c != null && c.isAlive()));
+                // กฎ: ชาวเมืองได้แรงค์ผ่านกิลด์เท่านั้น (ฆ่าศัตรูเองไม่ได้แรงค์)
+                var nr = Civs().FirstOrDefault(x => x.isAdult() && NgdData.GetRank(x) < 0);
+                if (nr != null) { Progression.AddExp(nr, 500); Check("guild.rank_only_via_guild", () => NgdData.GetRank(nr) < 0); }
+                if (qc == null) W("  no guild city (skip quest checks)");
                 if (qc != null)
                 {
                     qc.data.set("ngd_qboard", "");
                     var q1 = QuestBoard.Post(qc, "explore", 0);
                     QuestBoard.Post(qc, "gather", 0);
                     Check("quest.post", () => QuestBoard.Load(qc).Count == 2 && QuestBoard.Title(q1).Length > 0);
+                    foreach (var r in Forge.Residents(qc).Where(x => x.isAdult() && NgdData.GetRank(x) < 0).Take(4).ToList()) { Progression.Awaken(r, true); NgdData.SetRank(r, 2); }   // ให้มีนักผจญภัยรับงาน
                     int g0 = Economy.Gold(qc);
                     CityTabs.AddSpread(qc, "gold", 500);
                     for (int m = 0; m < 5; m++) QuestBoard.MonthlyTick(new List<City> { qc });

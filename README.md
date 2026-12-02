@@ -27,6 +27,7 @@ Fully playable in **Thai** and **English**.
   - Inner energy grows more slowly.
   - Elite fighters rarely die in battle.
 - **Fixes**
+  - Citizens get a rank only by registering at their city's Adventurer Guild. Cities with 10+ people build a guild, which is now cheap and needs no metal.
   - Sect masters no longer flip back and forth every month.
   - Poor cities no longer loop through bank loans and defaults.
   - The Martial World window buttons now fit the window.

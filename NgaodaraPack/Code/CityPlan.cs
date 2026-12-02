@@ -21,7 +21,7 @@ namespace NgaodaraPack
         {
             { "type_hall", (0, 10) }, { "type_temple", (0, 14) }, { "type_market", (0, 14) },
             { "type_library", (0, 14) }, { "type_statue", (0, 12) }, { "type_well", (0, 18) },
-            { "type_bonfire", (0, 12) }, { "type_ngd_guild", (0, 14) },
+            { "type_bonfire", (0, 12) }, { "type_ngd_guild", (4, 24) },
             { "type_house", (6, 30) },
             { "type_stockpile", (10, 30) }, { "type_barracks", (14, 36) }, { "type_training_dummies", (14, 36) },
             { "type_windmill", (22, 60) }, { "type_watch_tower", (24, 70) },

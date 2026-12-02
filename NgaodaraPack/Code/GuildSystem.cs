@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace NgaodaraPack
@@ -30,7 +31,29 @@ namespace NgaodaraPack
         static readonly Dictionary<long, List<Actor>> _members = new Dictionary<long, List<Actor>>();
         static float _timer;
 
-        public static bool HasGuild(City c) => c != null && c.isAlive() && c.getPopulationPeople() >= MinPopulation && Eras.CityEra(c) >= 0;
+        // ต้องมีอาคารกิลด์ (ngd_guild) สร้างเสร็จจริงในเมือง · ไม่มีกิลด์ = ชาวเมืองไม่มีแรงค์
+        public static bool HasGuild(City c) => c != null && c.isAlive() && Forge.HasBuilding(c, "ngd_guild");
+
+        /// <summary>เมืองที่คนถึง 10 แต่ยังไม่มีกิลด์: สั่งสร้างกิลด์ (เกมเดิมมักไม่เลือกสร้างเอง) · เรียกทุกเดือน</summary>
+        public static int EnsureGuildBuildings(List<City> cities, float chance = 0.15f)
+        {
+            var asset = AssetManager.buildings.get("ngd_guild");
+            if (asset == null) return 0;
+            int made = 0;
+            foreach (var c in cities)
+            {
+                if (c == null || !c.isAlive() || c.getPopulationPeople() < MinPopulation || c.buildings == null) continue;
+                if (c.buildings.Any(b => b != null && b.isAlive() && b.asset != null && b.asset.id == "ngd_guild")) continue;   // มีแล้ว (หรือกำลังสร้าง)
+                if (UnityEngine.Random.value > chance) continue;
+                try
+                {
+                    // tryToBuild ของเกมเช็กและหักค่าก่อสร้างเอง (ไม้ 15 หิน 5)
+                    if (ai.behaviours.CityBehBuild.tryToBuild(c, asset) != null) made++;
+                }
+                catch (Exception e) { NgdMod.LogOnce("guild build: " + e.Message); }
+            }
+            return made;
+        }
 
         public static Quest GetQuest(City c) => c != null && _quests.TryGetValue(c.getID(), out var q) ? q : null;
 
