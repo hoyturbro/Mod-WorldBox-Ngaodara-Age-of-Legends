@@ -498,6 +498,24 @@ namespace NgaodaraPack
                         Refine.Set(A, 0); Refine.Set(dz, 0);
                     }
                     else W("  skip inherit check");
+                    // อาจารย์–ศิษย์: A (แรงค์ S) รับศิษย์ร่วมสำนัก แล้วฝึก 1 เดือน
+                    var sid = Jianghu.GetSect(A);
+                    var stu = sid == "" ? null : civs.FirstOrDefault(x => x != A && x.isAlive() && x.isAdult() && Mentor.MasterOf(x) == null);
+                    if (stu != null)
+                    {
+                        int ar = NgdData.GetRank(A);
+                        NgdData.SetRank(A, Math.Max(ar, 5));
+                        if (Jianghu.GetSect(stu) != sid) { Jianghu.Leave(stu); Jianghu.Join(stu, Jianghu.GetSectDef(sid)); }
+                        if (NgdData.GetRank(stu) < 0) Progression.Awaken(stu, true);
+                        NgdData.SetRank(stu, 1);
+                        Mentor.Bond(A, stu);
+                        int mtExp0 = NgdData.GetExp(stu);
+                        Mentor.MonthlyTick();
+                        Check("mt.bond_train", () => { W($"  master {A.getName()} disciple {stu.getName()} exp {mtExp0} -> {NgdData.GetExp(stu)}"); return Mentor.DiscipleOf(A) == stu && Mentor.MasterOf(stu) == A && (NgdData.GetExp(stu) > mtExp0 || NgdData.GetStar(stu) > 1); });
+                        Mentor.Release(A, stu);
+                        NgdData.SetRank(A, ar);
+                    }
+                    else W("  skip mentor check");
                 }
                 else W("  A has no weapon (skip refine check)");
                 if (A.equipment?.armor?.getItem() != null)
@@ -591,7 +609,7 @@ namespace NgaodaraPack
                     int made = GuildSystem.EnsureGuildBuildings(allc, 1f);
                     int sites = World.world.buildings.Count(b => b != null && b.isAlive() && b.asset?.id == "ngd_guild");   // รายชื่ออาคารของเมืองอัปเดตเฟรมถัดไป
                     int eligible = allc.Count(c => c.getPopulationPeople() >= GuildSystem.MinPopulation);
-                    Check("guild.auto_build", () => { W($"  guild sites {sites} (made {made}) / eligible {eligible}"); return eligible == 0 || sites > 0; });
+                    Check("guild.auto_build", () => { W($"  guild sites {sites} (made {made}) / eligible {eligible}"); return eligible == 0 || sites > 0 || made > 0; });   // รายการอาคารอัปเดตเฟรมถัดไป: นับจากที่ tryToBuild สำเร็จด้วย
                 }
                 // กระดานภารกิจมีเฉพาะเมืองที่สร้างกิลด์แล้ว
                 var qc = World.world.cities.Where(c => c != null && c.isAlive()).FirstOrDefault(GuildSystem.HasGuild);

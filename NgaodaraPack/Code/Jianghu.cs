@@ -411,6 +411,7 @@ namespace NgaodaraPack
             WorldData.SetInt("jh_month", m);
             if (m % 60 == 0) Tournament();
             try { SectWars.MonthlyTick(); } catch (Exception e) { NgdMod.LogOnce("sect wars: " + e.Message); }
+            try { Mentor.MonthlyTick(); } catch (Exception e) { NgdMod.LogOnce("mentor: " + e.Message); }
         }
 
         public static void Deviation(Actor a)

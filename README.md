@@ -17,6 +17,10 @@ Fully playable in **Thai** and **English**.
   - Each weapon level adds +6% damage; from +7 up it also adds health. Each armor level adds +5% health and +2 armor.
   - The success chance drops with every level, and from +7 a failure drops the weapon one level.
   - Cities with a Divine Forge refine their best hero's weapon for gold. The armory tab has a god button to refine or reset.
+- **Master and disciple**
+  - Rank S+ sect masters take one personal disciple, who gains EXP every month and may learn the master's manuals.
+  - When the disciple catches up, they "surpass the master" and graduate.
+  - A disciple is first in line to inherit their master's weapon power.
 - **Weapon souls**
   - Weapons absorb the souls of enemies they kill: +1% damage per 50 souls, up to +25%.
   - There are 5 awakening titles, from Bloodied to Thousand-Soul Relic.

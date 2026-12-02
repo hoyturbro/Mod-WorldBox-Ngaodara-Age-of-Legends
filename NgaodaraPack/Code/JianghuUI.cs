@@ -88,7 +88,8 @@ namespace NgaodaraPack
             if (_root == null || a == null) return;
             if (!_root.gameObject.activeInHierarchy && _sig != "") return;
             string sig = a.getID() + "|" + Jianghu.GetSect(a) + "|" + Jianghu.Qi(a) + "|" + string.Join(",", Jianghu.Known(a)) + "|" + Jianghu.JTitle(a)
-                         + "|" + Jianghu.Position(a) + "|" + (Jianghu.Secluded(a) ? 1 : 0) + "|" + SkillTree.Thai;
+                         + "|" + Jianghu.Position(a) + "|" + (Jianghu.Secluded(a) ? 1 : 0) + "|" + SkillTree.Thai
+                         + "|" + Mentor.MasterOf(a)?.getID() + "|" + Mentor.DiscipleOf(a)?.getID();
             if (sig == _sig) return;
             _sig = sig;
             for (int i = _root.childCount - 1; i >= 1; i--) UnityEngine.Object.Destroy(_root.GetChild(i).gameObject);
@@ -107,6 +108,9 @@ namespace NgaodaraPack
             NgdUi.Fit1(ht, 9);
             NgdUi.StatLine(hg, "sect_none", LM.Get("ngd_jh_sect_lbl")).text = sect != null ? "<color=" + sect.Color + ">" + Jianghu.SectName(sect.Id) + "</color>" : "<color=#aaaaaa>" + LM.Get("ngd_jh_no_sect") + "</color>";
             if (sect != null) NgdUi.StatLine(hg, "ui_i_crown", LM.Get("ngd_jh_position")).text = Jianghu.PositionName(a);
+            var mMaster = Mentor.MasterOf(a); var mDisc = Mentor.DiscipleOf(a);
+            if (mMaster != null) NgdUi.StatLine(hg, "ui_i_crown", LM.Get("ngd_mt_master")).text = "<color=#ffd76a>" + mMaster.getName() + "</color>";
+            if (mDisc != null) NgdUi.StatLine(hg, "plus", LM.Get("ngd_mt_disciple")).text = "<color=#9aff9a>" + mDisc.getName() + "</color>";
             NgdUi.StatLine(hg, "qi", LM.Get("ngd_jh_qi")).text = "<color=#7affe0>" + Num.Short(qi) + " " + LM.Get("ngd_jh_years") + "</color>";
             var notes = new List<string>();
             if (secl > 0) notes.Add("<color=#c8b0ff>◆ " + string.Format(LM.Get("ngd_jh_secluding"), secl) + "</color>");

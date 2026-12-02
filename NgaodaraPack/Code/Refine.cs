@@ -73,9 +73,10 @@ namespace NgaodaraPack
             int lv = Level(dead), so = Souls(dead);
             if (lv < 5 && so < 200) return null;
             dead.data.set("ngd_inherited", 1);
-            Actor heir = null;
+            Actor heir = Mentor.DiscipleOf(dead);   // ศิษย์สายตรงได้สิทธิ์ก่อน
+            if (heir != null && !Has(heir, false)) heir = null;
             string sect = Jianghu.GetSect(dead);
-            if (sect != "") heir = Jianghu.Members(sect).Where(x => x != null && x != dead && x.isAlive() && Has(x, false)).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
+            if (heir == null && sect != "") heir = Jianghu.Members(sect).Where(x => x != null && x != dead && x.isAlive() && Has(x, false)).OrderByDescending(NgdData.CombatPower).FirstOrDefault();
             if (heir == null) try { heir = dead.getChildren(false).Where(x => x != null && x.isAlive() && x.isAdult() && Has(x, false)).OrderByDescending(NgdData.CombatPower).FirstOrDefault(); } catch { }
             if (heir == null) return null;
             if (lv - 1 > Level(heir)) Set(heir, lv - 1);
